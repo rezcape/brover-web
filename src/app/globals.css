@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+:root {
+  /* Hijau Kandang (Brand) */
+  --hijau-50: #eef5ef;
+  --hijau-100: #dceadf;
+  --hijau-200: #b9d5c0;
+  --hijau-400: #4e8a68;
+  --hijau-600: #2b6247;
+  --hijau-800: #1d4a36;
+  --hijau-900: #12301f;
+
+  /* Sekam (Warm Accent) */
+  --sekam-100: #f3e9db;
+  --sekam-400: #b8894f;
+  --sekam-700: #7a5528;
+
+  /* Netral */
+  --netral-0: #ffffff;
+  --netral-50: #f4f6f3;
+  --netral-100: #e7ebe6;
+  --netral-200: #d3d9d2;
+  --netral-400: #9aa59d;
+  --netral-600: #5e6b63;
+  --netral-800: #2f3a34;
+  --netral-900: #18221d;
+
+  /* Semantic Surface & Text Tokens */
+  --bg-page: #f4f6f3;
+  --bg-surface: #ffffff;
+  --bg-subtle: #e7ebe6;
+  --bg-strong: #d3d9d2;
+  --bg-brand: #1d4a36;
+  --bg-brand-hover: #12301f;
+  --bg-brand-subtle: #dceadf;
+  --bg-brand-subtle-pressed: #b9d5c0;
+  --bg-accent-subtle: #f3e9db;
+
+  --text-primary: #18221d;
+  --text-secondary: #5e6b63;
+  --text-disabled: #9aa59d;
+  --text-brand: #1d4a36;
+  --text-on-brand: #ffffff;
+  --text-accent: #7a5528;
+
+  --border-default: #d3d9d2;
+  --border-strong: #9aa59d;
+  --border-input: #7e8a82;
+  --border-brand: #1d4a36;
+  --accent-sekam: #b8894f;
+  --ring: #2b6247;
+
+  /* Status (Always paired with Icon + Label) */
+  --status-aman-bg: #e1f1e6;
+  --status-aman-solid: #2e7d4f;
+  --status-aman-fg: #1f5a37;
+
+  --status-waspada-bg: #fbf0d6;
+  --status-waspada-solid: #c98a0b;
+  --status-waspada-fg: #7a5304;
+
+  --status-bahaya-bg: #f8e1de;
+  --status-bahaya-solid: #c2352b;
+  --status-bahaya-fg: #8a2019;
+  --bg-destructive-pressed: #8a2019;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* Elevation */
+  --shadow-raised: 0px 2px 6px -1px rgba(23, 33, 28, 0.06),
+    0px 1px 2px 0px rgba(23, 33, 28, 0.06);
+  --shadow-overlay: 0px 8px 24px -4px rgba(23, 33, 28, 0.12);
+
+  /* Fonts */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui,
+    -apple-system, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.elevation-raised {
+  box-shadow: var(--shadow-raised);
+}
+
+.elevation-overlay {
+  box-shadow: var(--shadow-overlay);
+}
+
+.focus-ring-brand:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
