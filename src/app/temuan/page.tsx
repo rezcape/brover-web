@@ -85,6 +85,7 @@ function FindingVisualFrame({
               stroke="#FCD34D"
               strokeWidth="2.5"
               strokeDasharray="6 4"
+              className="animate-focus-box"
             />
             <rect
               x="216"
@@ -129,6 +130,7 @@ function FindingVisualFrame({
               stroke="#FCD34D"
               strokeWidth="2.5"
               strokeDasharray="6 4"
+              className="animate-focus-box"
             />
           </g>
         )}
@@ -459,7 +461,7 @@ function SendToVetModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[560px] max-h-[92vh] overflow-y-auto rounded-t-[var(--radius-2xl)] sm:rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 shadow-[0_24px_60px_-16px_rgba(18,32,25,0.35)] flex flex-col gap-5"
+        className="w-full max-w-[560px] max-h-[92vh] overflow-y-auto rounded-t-[var(--radius-2xl)] sm:rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 shadow-[0_24px_60px_-16px_rgba(18,32,25,0.35)] flex flex-col gap-5 animate-modal"
       >
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -950,7 +952,8 @@ function TemuanView() {
           {/* RIGHT: SELECTED FINDING DETAIL (C2 / GC1) */}
           {selectedFinding && (
             <div
-              className={`rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-5 sm:p-7 shadow-[0_14px_36px_-16px_rgba(24,34,29,0.06)] flex-col gap-5 ${
+              key={selectedFinding.id}
+              className={`rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-5 sm:p-7 shadow-[0_14px_36px_-16px_rgba(24,34,29,0.06)] flex-col gap-5 animate-enter ${
                 mobileShowDetail ? "flex" : "hidden lg:flex"
               }`}
             >

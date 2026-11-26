@@ -14,8 +14,10 @@ import {
   LogOut,
   MapPin,
   MessageCircle,
+  Moon,
   OctagonAlert,
   Pencil,
+  Play,
   Plus,
   Printer,
   Radio,
@@ -23,6 +25,7 @@ import {
   Settings,
   ShieldCheck,
   Smartphone,
+  Sun,
   Trash2,
   User,
   WifiOff,
@@ -260,6 +263,8 @@ function LainnyaView() {
   const topicParam = searchParams.get("topik");
 
   const {
+    theme,
+    toggleTheme,
     user,
     logout,
     barns,
@@ -1075,7 +1080,8 @@ function LainnyaView() {
 
             {/* Detail (D7 / GD7 — 3 Calm Blocks: Tanda, Langkah Cek, Kapan Hubungi Dokter) */}
             <div
-              className={`rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-8 shadow-[0_14px_36px_-16px_rgba(24,34,29,0.06)] flex-col gap-5 ${
+              key={activeGuide.slug}
+              className={`rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-8 shadow-[0_14px_36px_-16px_rgba(24,34,29,0.06)] flex-col gap-5 animate-enter ${
                 mobileShowGuideDetail ? "flex" : "hidden lg:flex"
               }`}
             >
@@ -1339,6 +1345,34 @@ function LainnyaView() {
               </p>
 
               <div className="flex flex-wrap gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="min-h-11 px-4 rounded-full bg-white hover:bg-[#F5F7F4] border border-[#D5E2D7] text-[13px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
+                >
+                  {theme === "dark" ? (
+                    <Sun className="size-4 text-[#FCD34D]" />
+                  ) : (
+                    <Moon className="size-4 text-[var(--text-brand)]" />
+                  )}
+                  <span>
+                    {theme === "dark"
+                      ? "Matikan Mode Malam Kandang"
+                      : "Aktifkan Mode Malam Kandang"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.dispatchEvent(new Event("brover:replay-intro"))
+                  }
+                  className="min-h-11 px-4 rounded-full bg-white hover:bg-[#F5F7F4] border border-[#D5E2D7] text-[13px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
+                >
+                  <Play className="size-4 text-[var(--text-brand)]" />
+                  <span>Putar Animasi Buka Website</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setOfflineSimulated(!offlineSimulated)}

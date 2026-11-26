@@ -59,3 +59,44 @@
 2. **Stable Hover & Active States:** Use `transition-colors duration-200` (never layout-shifting `hover:scale-*` transforms).
 3. **Visible Focus Rings:** `.focus-ring-brand` (`2px solid #1D4A36`, `outline-offset: 3px`) on light surfaces and `.focus-ring-on-dark` (`2px solid #FFFFFF`) on dark forest surfaces.
 4. **No Emoji Icons:** 100% consistent `lucide-react` SVGs + custom 5px-stroke silkscreen SVG illustrations.
+
+---
+
+## 6. Stage 6 Plan — Attention & Focus Motion + Dark Mode + Opening Loading Reveal
+
+### A. Attention-Guiding & Focus-Retention Motion (Implemented in `globals.css` & Active Routes)
+Designed to **capture attention in `< 0.5s` and keep the operator focused longer** without visual fatigue (`GPU-accelerated`, `180–560ms ease-out`, max 1–2 focal animations per screen, auto-disabled under `prefers-reduced-motion: reduce`):
+1. **Priority Radar Pulse Beacons (`.animate-pulse-ring`):** Soft breathing pulse ring ONLY on the #1 urgent priority indicator (`Prioritas Pagi Ini` dot and `Bahaya` zone tiles like `Zona B` on `Beranda`), leaving safe (`Aman`) zones quiet.
+2. **Staggered Section Entry & Detail Settle (`.animate-enter`, `.animate-enter-delay-1/2`, `.animate-modal`):** Gentle `240ms cubic-bezier(0.22, 1, 0.36, 1)` upward fade when loading sections or switching selected Zone tiles (`A–H`), Finding cards (`/temuan`), and Kamus topics (`/lainnya`) so the eye immediately registers the change.
+3. **Self-Drawing Telemetry Curve & Interactive Humidity Pills (`.animate-draw-curve` in `/tren`):** `560ms` SVG curve draw animation on range switch paired with tappable/hoverable `Fairm` pill bars that highlight each time slot's reading.
+4. **Breathing Detection Focus Box & Acoustic Listening Ripple (`.animate-focus-box` in `/temuan` & `RoverControlSheet.tsx`):** Breathing dashed bounding box on flagged droppings/birds and concentric emerald sound-wave rings during the 15-second silent breathing check.
+
+### B. Dark Mode Palette (`[data-theme="dark"]` — Inspired by `biobot.farm 2.0` Nodes `753:6595` & `1603:43882`)
+Designed for **night/early-dawn barn inspections (`21.00–05.30`)** so phone screen glare does not startle resting broiler chickens or strain the operator's eyes:
+
+| Semantic Token | Light Mode (Daylight Barn) | Dark Mode (Night Barn `[data-theme="dark"]`) | Contrast Target |
+| :--- | :---: | :---: | :--- |
+| `--bg-page` / `--bg-canvas` | `#F4F6F3` / `#F5F7F4` | `#0E1712` / `#111B15` (Deep Forest Night) | Base canvas |
+| `--bg-surface` | `#FFFFFF` | `#17241D` (Elevated Forest Card) | Card surface |
+| `--bg-subtle` / `--bg-strong` | `#E7EBE6` / `#D3D9D2` | `#1F3027` / `#2B4035` | Muted pill & control fill |
+| `--bg-brand` / `--bg-brand-hover` | `#1D4A36` / `#12301F` | `#3B7A57` / `#4E8A68` | Primary interactive brand fill |
+| `--text-primary` | `#18221D` | `#EEF5EF` | `> 12.5:1` on `#17241D` |
+| `--text-secondary` | `#5E6B63` | `#B2C5B8` | `> 6.2:1` on `#17241D` |
+| `--text-brand` | `#1D4A36` | `#6EE7B7` | `> 7.5:1` on `#17241D` |
+| `--border-subtle` / `--border-default` | `#E3E8E1` / `#D3D9D2` | `#26382E` / `#31473B` | Visible dark hairline (`ui-ux-pro-max` rule) |
+| `--status-aman-bg` / `--status-aman-fg` | `#E1F1E6` / `#1F5A37` | `#163826` / `#86EFAC` | `> 7.0:1` |
+| `--status-waspada-bg` / `--status-waspada-fg` | `#FBF0D6` / `#7A5304` | `#3B2A07` / `#FDE68A` | `> 7.4:1` |
+| `--status-bahaya-bg` / `--status-bahaya-fg` | `#F8E1DE` / `#8A2019` | `#3F1614` / `#FCA5A5` | `> 7.1:1` |
+
+- **Toggle Placement:**
+  1. Quick `44×44px` Sun/Moon icon button (`aria-label="Ganti mode terang atau malam"`) in `AppShell.tsx` (both mobile top bar and desktop floating pill header).
+  2. Named row in `/lainnya?buka=akun` (*"Mode Malam Kandang — Redupkan layar saat cek kandang malam hari"*).
+  3. Persisted in `store.tsx` (`theme: "light" | "dark"`) and synced to `document.documentElement.dataset.theme`.
+
+### C. Opening Website Reveal & Route Loading Effect (`ui-ux-pro-max` Compliant)
+1. **First-Open Brand & Telemetry Handshake (`~650ms`, Once per Session):**
+   - When opening the web app (or while `store.tsx` hydrates), a calm deep-forest (`#12301F`) splash overlay displays the **BROVER** logo mark with its 3 animated *jengger*/audio bars pulsing gently + *"Menyiapkan data kandang…"* and a smooth progress sweep, then cross-fades out (`240ms ease-out`) into the staggered dashboard cards.
+   - Stored in `sessionStorage` (`brover_intro_seen`) so internal page navigation stays instant and never annoys the worker.
+2. **Route & Hydration Skeleton Shimmer (`src/app/loading.tsx`):**
+   - A warm `Fairm`/`biobot.farm` bento skeleton (`animate-pulse` with `--bg-subtle` rounded-2xl blocks) for instant feedback during Next.js route streaming.
+

@@ -195,6 +195,7 @@ type DraftBarnInput = Omit<
 
 type BroverState = {
   hydrated: boolean;
+  theme: "light" | "dark";
   user: UserProfile | null;
   barns: BarnProfile[];
   activeBarnId: string;
@@ -206,6 +207,7 @@ type BroverState = {
 };
 
 type BroverContextValue = BroverState & {
+  toggleTheme: () => void;
   login: (user: UserProfile) => void;
   logout: () => void;
   updateDraftBarn: (patch: Partial<DraftBarnInput>) => void;
@@ -442,6 +444,7 @@ export function BroverStoreProvider({
 }) {
   const [state, setState] = useState<BroverState>({
     hydrated: false,
+    theme: "light",
     user: {
       name: "Pak Hendra",
       email: "hendra.farm@brover.id",
@@ -464,6 +467,7 @@ export function BroverStoreProvider({
         setState((prev) => ({
           ...prev,
           ...parsed,
+          theme: parsed.theme === "dark" ? "dark" : "light",
           findings:
             parsed.findings && parsed.findings.length > 0
               ? parsed.findings
@@ -480,6 +484,12 @@ export function BroverStoreProvider({
       setState((prev) => ({ ...prev, hydrated: true }));
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.theme = state.theme;
+    }
+  }, [state.theme]);
 
   useEffect(() => {
     if (!state.hydrated) return;
@@ -694,10 +704,18 @@ export function BroverStoreProvider({
     }));
   };
 
+  const toggleTheme = () => {
+    setState((prev) => ({
+      ...prev,
+      theme: prev.theme === "dark" ? "light" : "dark",
+    }));
+  };
+
   return (
     <BroverContext.Provider
       value={{
         ...state,
+        toggleTheme,
         login,
         logout,
         updateDraftBarn,

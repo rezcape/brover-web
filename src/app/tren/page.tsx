@@ -91,6 +91,7 @@ export default function TrenDanCuacaPage() {
     barns.find((b) => b.id === activeBarnId) ?? barns[0] ?? null;
 
   const [range, setRange] = useState<TimeRange>("hari-ini");
+  const [selectedBarIdx, setSelectedBarIdx] = useState<number | null>(null);
   const [weather, setWeather] = useState<WeatherForecastPayload | null>(null);
 
   useEffect(() => {
@@ -155,7 +156,10 @@ export default function TrenDanCuacaPage() {
 
         <Tabs
           value={range}
-          onChange={setRange}
+          onChange={(next) => {
+            setRange(next);
+            setSelectedBarIdx(null);
+          }}
           options={[
             { value: "hari-ini", label: "Hari ini" },
             { value: "7-hari", label: "7 hari" },
@@ -165,7 +169,10 @@ export default function TrenDanCuacaPage() {
       </div>
 
       {/* Main Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-6 items-stretch">
+      <div
+        key={range}
+        className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-6 items-stretch animate-enter"
+      >
         {/* Left: biobot.farm Dark Forest Telemetry Card (High-contrast barn legibility) */}
         <section className="rounded-[var(--radius-2xl)] bg-[var(--bg-telemetry-dark)] text-white p-6 sm:p-8 shadow-[0_16px_36px_-14px_rgba(18,48,31,0.35)] flex flex-col justify-between gap-6">
           <div className="flex items-center justify-between gap-3">
@@ -237,6 +244,7 @@ export default function TrenDanCuacaPage() {
                 stroke="#6EE7B7"
                 strokeWidth="2.8"
                 strokeLinecap="round"
+                className="animate-draw-curve"
               />
             </svg>
             <div className="flex items-center justify-between text-[12px] text-[#CFE2D4] pl-7 pr-2 pt-1">
@@ -287,36 +295,51 @@ export default function TrenDanCuacaPage() {
               </div>
             </div>
 
-            <div className="pt-2 flex items-end justify-between gap-3 h-44">
-              {series.bars.map((bar) => (
-                <div
-                  key={bar.label}
-                  className="flex-1 flex flex-col items-center justify-end gap-2 h-full"
-                >
-                  <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                    {bar.value}
-                  </span>
-                  <div className="w-full max-w-[42px] bg-[#F2F5F1] rounded-full h-28 flex items-end overflow-hidden p-0.5">
-                    <div
-                      style={{ height: `${bar.pct}%` }}
-                      className={`w-full rounded-full transition-all duration-300 ${
-                        bar.active
-                          ? "bg-gradient-to-b from-[#4E8A68] to-[#1D4A36]"
-                          : "bg-[#D3D9D2]"
-                      }`}
-                    />
-                  </div>
-                  <span
-                    className={`text-[12px] ${
-                      bar.active
-                        ? "font-bold text-[var(--text-brand)]"
-                        : "font-medium text-[var(--text-secondary)]"
-                    }`}
+            <div className="pt-2 flex items-end justify-between gap-2.5 h-44">
+              {series.bars.map((bar, idx) => {
+                const isHighlighted =
+                  selectedBarIdx !== null
+                    ? selectedBarIdx === idx
+                    : Boolean(bar.active);
+                return (
+                  <button
+                    key={bar.label}
+                    type="button"
+                    onClick={() => setSelectedBarIdx(idx)}
+                    aria-label={`Kelembapan waktu ${bar.label}: ${bar.value}`}
+                    className="flex-1 flex flex-col items-center justify-end gap-2 h-full cursor-pointer group focus-ring-brand rounded-[12px] p-1"
                   >
-                    {bar.label}
-                  </span>
-                </div>
-              ))}
+                    <span
+                      className={`text-[11px] font-semibold transition-colors duration-200 ${
+                        isHighlighted
+                          ? "text-[var(--text-brand)] font-bold"
+                          : "text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {bar.value}
+                    </span>
+                    <div className="w-full max-w-[42px] bg-[#F2F5F1] group-hover:bg-[#E6ECE4] rounded-full h-28 flex items-end overflow-hidden p-0.5 transition-colors duration-200">
+                      <div
+                        style={{ height: `${bar.pct}%` }}
+                        className={`w-full rounded-full transition-colors duration-200 ${
+                          isHighlighted
+                            ? "bg-gradient-to-b from-[#4E8A68] to-[#1D4A36]"
+                            : "bg-[#D3D9D2] group-hover:bg-[#B8C4B9]"
+                        }`}
+                      />
+                    </div>
+                    <span
+                      className={`text-[12px] transition-colors duration-200 ${
+                        isHighlighted
+                          ? "font-bold text-[var(--text-brand)]"
+                          : "font-medium text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      {bar.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </section>
 

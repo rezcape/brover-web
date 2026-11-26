@@ -99,7 +99,7 @@ export function RoverControlModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[460px] bg-white rounded-t-[var(--radius-2xl)] lg:rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] elevation-overlay p-6 flex flex-col gap-5"
+        className="w-full max-w-[460px] bg-white rounded-t-[var(--radius-2xl)] lg:rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] elevation-overlay p-6 flex flex-col gap-5 animate-modal"
       >
         <div className="lg:hidden w-10 h-1.5 rounded-full bg-[var(--bg-strong)] mx-auto -mt-1" />
 
@@ -164,11 +164,22 @@ export function RoverControlModal({
                 </span>
               </div>
 
-              <p className="text-center text-[13px] text-[#DCEADF] my-auto">
-                {samplingAudio
-                  ? "Berhenti sejenak · mendengarkan napas ayam (15 detik)…"
-                  : "Laju pelan aman agar ayam tetap tenang"}
-              </p>
+              <div className="my-auto flex flex-col items-center gap-2">
+                {samplingAudio && (
+                  <span
+                    className="relative flex size-8 items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <span className="absolute inset-0 rounded-full bg-[#6EE7B7]/40 animate-pulse-ring" />
+                    <AudioLines className="relative size-4 text-[#6EE7B7]" />
+                  </span>
+                )}
+                <p className="text-center text-[13px] text-[#DCEADF]">
+                  {samplingAudio
+                    ? "Berhenti sejenak · mendengarkan napas ayam (15 detik)…"
+                    : "Laju pelan aman agar ayam tetap tenang"}
+                </p>
+              </div>
 
               <div className="flex items-center justify-between text-[11px] text-white/65">
                 <span>Rem otomatis aktif</span>

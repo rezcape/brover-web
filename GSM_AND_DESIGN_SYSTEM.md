@@ -16,6 +16,8 @@ Navigation in **Dashboard v2** is streamlined into **3 primary tabs** (`Beranda 
 | **Stage 3: Section C** | `C · Temuan` (`35:257` / `43:616`) | `C1–C3` | `GC1–GC3` | `/temuan` (List + Detail + Filter Zona + Kirim WA Dokter Hewan) | **DONE (Humanized)** |
 | **Stage 4: Section D** | `D · Lainnya` (`37:340` / `45:832`) | `D1–D8` | `GD1–GD8` | `/lainnya` (`?buka=kandang\|laporan\|kamus\|akun`) | **DONE (Humanized)** |
 | **Stage 5: Section F** | `F · State sistem` (`35:473` / `43:1124`) | `F1–F3` | `GF1–GF3` | Offline banner (`F1`), Sync interrupted (`F2`), Push Notification (`F3`) | **DONE (Humanized)** |
+| **Stage 6A: Attention & Focus Motion** | `ui-ux-pro-max` Attention & Focus Retention | All mobile frames | All desktop frames | Priority radar pulse beacon, staggered card entrance, self-drawing telemetry curve, interactive humidity pills, breathing detection box, & acoustic listening ripple | **DONE** |
+| **Stage 6B: Dark Mode & Opening Reveal** | `biobot.farm 2.0` Dark Forest (`753:6595`, `1603:43882`) + `ui-ux-pro-max` Loading | All mobile frames | All desktop frames | `data-theme="dark"` toggle (`AppShell` + `Lainnya`), first-open `650ms` brand reveal & `src/app/loading.tsx` shimmer | **DONE** |
 
 ---
 

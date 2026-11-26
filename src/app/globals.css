@@ -88,6 +88,109 @@
     -apple-system, sans-serif;
 }
 
+/* ============================================================================
+ * DARK MODE PALETTE — "MODE MALAM KANDANG" (biobot.farm 2.0 Dark Forest)
+ * Designed for low-glare night & early-dawn broiler house checks (21.00–05.30)
+ * ============================================================================ */
+[data-theme="dark"] {
+  --bg-page: #0e1712;
+  --bg-canvas: #111b15;
+  --bg-surface: #17241d;
+  --bg-subtle: #1f3027;
+  --bg-strong: #2b4035;
+  --bg-brand: #357553;
+  --bg-brand-hover: #468b66;
+  --bg-brand-subtle: #1d3629;
+  --bg-brand-subtle-pressed: #274736;
+  --bg-accent-subtle: #2c2419;
+  --bg-telemetry-dark: #0b130e;
+
+  --text-primary: #eef5ef;
+  --text-secondary: #b2c5b8;
+  --text-disabled: #6c8274;
+  --text-brand: #6ee7b7;
+  --text-on-brand: #ffffff;
+  --text-accent: #e7c08a;
+
+  --border-default: #2b4035;
+  --border-subtle: #24372d;
+  --border-strong: #436050;
+  --border-input: #3d5949;
+  --border-brand: #6ee7b7;
+  --accent-sekam: #d4a366;
+  --ring: #6ee7b7;
+
+  --status-aman-bg: #153725;
+  --status-aman-solid: #34d399;
+  --status-aman-fg: #86efac;
+
+  --status-waspada-bg: #3b2a07;
+  --status-waspada-solid: #f59e0b;
+  --status-waspada-fg: #fde68a;
+
+  --status-bahaya-bg: #3f1614;
+  --status-bahaya-solid: #f87171;
+  --status-bahaya-fg: #fca5a5;
+
+  --shadow-raised: 0px 2px 8px -1px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0px 12px 32px -14px rgba(0, 0, 0, 0.45);
+  --shadow-hero: 0px 20px 42px -16px rgba(0, 0, 0, 0.6);
+  --shadow-overlay: 0px 14px 36px -4px rgba(0, 0, 0, 0.55);
+
+  color-scheme: dark;
+}
+
+/* Harmonize utility card & pill surfaces inside [data-theme="dark"] */
+[data-theme="dark"] .bg-white {
+  background-color: var(--bg-surface) !important;
+}
+[data-theme="dark"] .bg-white\/90,
+[data-theme="dark"] .bg-white\/92,
+[data-theme="dark"] .bg-white\/95 {
+  background-color: rgba(23, 36, 29, 0.92) !important;
+}
+[data-theme="dark"] .bg-\[\#F5F7F4\],
+[data-theme="dark"] .bg-\[\#F7F8F5\],
+[data-theme="dark"] .bg-\[\#F2F5F1\] {
+  background-color: var(--bg-subtle) !important;
+}
+[data-theme="dark"] .bg-\[\#EEF5EF\],
+[data-theme="dark"] .bg-\[\#EEF5EF\]\/70,
+[data-theme="dark"] .bg-\[\#EEF5EF\]\/75 {
+  background-color: rgba(29, 54, 41, 0.75) !important;
+}
+[data-theme="dark"] .to-\[\#EEF5EF\]\/75 {
+  --tw-gradient-to: rgba(29, 54, 41, 0.65) !important;
+}
+[data-theme="dark"] .from-white {
+  --tw-gradient-from: var(--bg-surface) !important;
+}
+[data-theme="dark"] .bg-\[\#FAF6F0\],
+[data-theme="dark"] .bg-\[\#FAF0DF\],
+[data-theme="dark"] .bg-\[\#FBF0D6\] {
+  background-color: var(--status-waspada-bg) !important;
+  color: var(--status-waspada-fg) !important;
+}
+[data-theme="dark"] .bg-\[\#FDF3F2\],
+[data-theme="dark"] .bg-\[\#F8E1DE\] {
+  background-color: var(--status-bahaya-bg) !important;
+  color: var(--status-bahaya-fg) !important;
+}
+[data-theme="dark"] .bg-\[\#E1F1E6\] {
+  background-color: var(--status-aman-bg) !important;
+  color: var(--status-aman-fg) !important;
+}
+[data-theme="dark"] .border-\[\#DDE3DB\],
+[data-theme="dark"] .border-\[\#E6EBE4\],
+[data-theme="dark"] .border-\[\#E4EAE2\],
+[data-theme="dark"] .border-\[\#E5EAE3\],
+[data-theme="dark"] .border-\[\#EEF1EC\],
+[data-theme="dark"] .border-\[\#F0F3EE\],
+[data-theme="dark"] .border-\[\#D5E2D7\],
+[data-theme="dark"] .border-\[\#CFE2D4\] {
+  border-color: var(--border-subtle) !important;
+}
+
 @layer base {
   html,
   body {
@@ -129,6 +232,137 @@
 .focus-ring-on-dark:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 3px;
+}
+
+/* ============================================================================
+ * PURPOSEFUL ATTENTION-GUIDING MOTION (ui-ux-pro-max compliant)
+ * - GPU-accelerated (transform, opacity, stroke-dashoffset only)
+ * - 180–500ms ease-out curves
+ * - Automatically disabled when prefers-reduced-motion: reduce is active
+ * ============================================================================ */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes softPulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes drawCurve {
+  from {
+    stroke-dashoffset: 520;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes focusBoxBreathe {
+  0%,
+  100% {
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-opacity: 0.45;
+  }
+}
+
+@keyframes bootBarWave {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes bootProgressSweep {
+  0% {
+    width: 12%;
+  }
+  65% {
+    width: 86%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-boot-bar-1 {
+  transform-origin: bottom;
+  animation: bootBarWave 750ms ease-in-out infinite;
+}
+.animate-boot-bar-2 {
+  transform-origin: bottom;
+  animation: bootBarWave 750ms ease-in-out 140ms infinite;
+}
+.animate-boot-bar-3 {
+  transform-origin: bottom;
+  animation: bootBarWave 750ms ease-in-out 280ms infinite;
+}
+.animate-boot-sweep {
+  animation: bootProgressSweep 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-enter {
+  animation: fadeSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-enter-delay-1 {
+  animation: fadeSlideUp 280ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+}
+
+.animate-enter-delay-2 {
+  animation: fadeSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+}
+
+.animate-modal {
+  animation: modalPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pulse-ring {
+  animation: softPulseRing 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-draw-curve {
+  stroke-dasharray: 520;
+  animation: drawCurve 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-focus-box {
+  animation: focusBoxBreathe 2.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,8 +9,10 @@ import {
   House,
   LayoutGrid,
   LineChart,
+  Moon,
   Plus,
   Radio,
+  Sun,
   WifiOff,
 } from "lucide-react";
 import { LogoHorizontal } from "@/components/brand/Logo";
@@ -24,9 +26,63 @@ const DESKTOP_NAV = [
   { href: "/lainnya", label: "Lainnya", Icon: LayoutGrid },
 ] as const;
 
+const INTRO_SESSION_KEY = "brover_intro_seen_v1";
+
+/**
+ * First-Open Brand & Telemetry Loading Reveal (~680ms, once per session or on replay)
+ * Keeps the user's attention right as the app opens without delaying subsequent navigation.
+ */
+function OpeningBrandReveal({
+  visible,
+  barnName,
+}: {
+  visible: boolean;
+  barnName: string;
+}) {
+  if (!visible) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Menyiapkan data kandang BROVER"
+      className="fixed inset-0 z-50 bg-gradient-to-br from-[#0F261A] via-[#163A2A] to-[#1D4A36] text-white flex flex-col items-center justify-center p-6 select-none"
+    >
+      <div className="w-full max-w-[300px] flex flex-col items-center text-center gap-6 animate-enter">
+        {/* Animated BROVER Jengger / Audio Bars Emblem */}
+        <div className="size-20 rounded-[24px] bg-white/10 border border-white/15 shadow-xl flex flex-col items-center justify-center gap-2 p-4">
+          <div className="flex items-end justify-center gap-1.5 h-8">
+            <span className="w-2 h-5 rounded-full bg-[#6EE7B7] animate-boot-bar-1" />
+            <span className="w-2 h-8 rounded-full bg-white animate-boot-bar-2" />
+            <span className="w-2 h-6 rounded-full bg-[#6EE7B7] animate-boot-bar-3" />
+          </div>
+          {/* Warm Sekam Litter Line */}
+          <span className="w-10 h-1 rounded-full bg-[#D4A366]" />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <p className="font-display font-extrabold text-[24px] tracking-[-0.5px] text-white">
+            BROVER
+          </p>
+          <p className="text-[13px] text-[#CFE2D4]">
+            Menyiapkan kondisi {barnName}…
+          </p>
+        </div>
+
+        {/* Smooth Progress Sweep */}
+        <div className="w-48 h-1.5 rounded-full bg-white/15 overflow-hidden">
+          <div className="h-full rounded-full bg-[#6EE7B7] animate-boot-sweep" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
+    theme,
+    toggleTheme,
     barns,
     activeBarnId,
     setActiveBarnId,
@@ -37,6 +93,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [barnMenuOpen, setBarnMenuOpen] = useState(false);
   const [roverSheetOpen, setRoverSheetOpen] = useState(false);
+  const [showOpeningReveal, setShowOpeningReveal] = useState(false);
+
+  useEffect(() => {
+    const triggerIntro = () => {
+      setShowOpeningReveal(true);
+      const t = window.setTimeout(() => {
+        setShowOpeningReveal(false);
+      }, 680);
+      return () => window.clearTimeout(t);
+    };
+
+    try {
+      const seen = window.sessionStorage.getItem(INTRO_SESSION_KEY);
+      if (!seen) {
+        window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+        triggerIntro();
+      }
+    } catch {
+      // Ignore sessionStorage restrictions
+    }
+
+    const onReplay = () => {
+      triggerIntro();
+    };
+    window.addEventListener("brover:replay-intro", onReplay);
+    return () => window.removeEventListener("brover:replay-intro", onReplay);
+  }, []);
 
   const isAuthOrSetup =
     pathname.startsWith("/masuk") ||
@@ -53,9 +136,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pendingFindingsCount = activeBarn?.hasSyncedData
     ? findings.filter((f) => f.bucket === "perlu-dicek").length
     : 0;
+  const isDark = theme === "dark";
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[var(--bg-canvas)]">
+    <div className="min-h-dvh flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200">
+      <OpeningBrandReveal
+        visible={showOpeningReveal}
+        barnName={activeBarn?.name ?? "Kandang A"}
+      />
+
       {/* Subtle Offline Banner (Only when offline — 44px touch target on action) */}
       {offlineSimulated && (
         <div
@@ -79,76 +168,96 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Mobile Compact Context Header (< 1024px: Brand + 1-Tap Barn Switcher) */}
+      {/* Mobile Compact Context Header (< 1024px: Brand + Dark Mode + 1-Tap Barn Switcher) */}
       <header className="lg:hidden sticky top-0 z-30 bg-white/92 backdrop-blur-md border-b border-[var(--border-subtle)] px-4 h-15 flex items-center justify-between gap-2">
         <Link
           href="/"
           className="focus-ring-brand rounded-[var(--radius-sm)] shrink-0"
         >
-          <LogoHorizontal size="sm" />
+          <LogoHorizontal size="sm" reversed={isDark} />
         </Link>
 
-        {activeBarn && (
-          <div className="relative">
-            <button
-              type="button"
-              aria-expanded={barnMenuOpen}
-              aria-haspopup="listbox"
-              onClick={() => setBarnMenuOpen((o) => !o)}
-              className="h-11 pl-3.5 pr-3 rounded-full bg-[#F2F5F1] hover:bg-[#E7ECE5] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
-            >
-              <span className="max-w-[116px] truncate">{activeBarn.name}</span>
-              <span className="text-[12px] font-normal text-[var(--text-secondary)]">
-                · H-{cycleDay}
-              </span>
-              <ChevronDown className="size-4 text-[var(--text-secondary)] shrink-0" />
-            </button>
-
-            {barnMenuOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-[20px] bg-white border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1">
-                {barns.map((b) => {
-                  const selected = b.id === activeBarn.id;
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveBarnId(b.id);
-                        setBarnMenuOpen(false);
-                      }}
-                      className={`w-full min-h-11 px-3 py-2 rounded-[12px] text-left flex items-center justify-between gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand ${
-                        selected
-                          ? "bg-[var(--hijau-50)] text-[var(--text-brand)]"
-                          : "hover:bg-[var(--bg-page)] text-[var(--text-primary)]"
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="text-[14px] font-semibold truncate">
-                          {b.name}
-                        </p>
-                        <p className="text-[12px] text-[var(--text-secondary)] truncate">
-                          {b.birdCount.toLocaleString("id-ID")} ekor
-                        </p>
-                      </div>
-                      {selected && (
-                        <span className="size-2 rounded-full bg-[var(--status-aman-solid)]" />
-                      )}
-                    </button>
-                  );
-                })}
-                <div className="border-t border-[var(--border-subtle)] my-1" />
-                <Link
-                  href="/setup/kandang"
-                  onClick={() => setBarnMenuOpen(false)}
-                  className="min-h-11 px-3 py-2 rounded-[12px] text-[13px] font-semibold text-[var(--text-brand)] hover:bg-[var(--hijau-50)] inline-flex items-center gap-2 transition-colors duration-200 focus-ring-brand"
-                >
-                  <Plus className="size-4" />
-                  <span>Tambah kandang</span>
-                </Link>
-              </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              isDark
+                ? "Ubah ke mode siang (terang)"
+                : "Ubah ke mode malam (gelap)"
+            }
+            title={isDark ? "Mode Siang" : "Mode Malam Kandang"}
+            className="size-11 rounded-full bg-[#F2F5F1] hover:bg-[var(--bg-strong)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-200 cursor-pointer focus-ring-brand"
+          >
+            {isDark ? (
+              <Sun className="size-4 text-[#FCD34D]" />
+            ) : (
+              <Moon className="size-4 text-[var(--text-brand)]" />
             )}
-          </div>
-        )}
+          </button>
+
+          {activeBarn && (
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={barnMenuOpen}
+                aria-haspopup="listbox"
+                onClick={() => setBarnMenuOpen((o) => !o)}
+                className="h-11 pl-3.5 pr-3 rounded-full bg-[#F2F5F1] hover:bg-[var(--bg-strong)] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
+              >
+                <span className="max-w-[104px] truncate">{activeBarn.name}</span>
+                <span className="text-[12px] font-normal text-[var(--text-secondary)]">
+                  · H-{cycleDay}
+                </span>
+                <ChevronDown className="size-4 text-[var(--text-secondary)] shrink-0" />
+              </button>
+
+              {barnMenuOpen && (
+                <div className="absolute right-0 mt-2 w-64 rounded-[20px] bg-white border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1 animate-modal">
+                  {barns.map((b) => {
+                    const selected = b.id === activeBarn.id;
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveBarnId(b.id);
+                          setBarnMenuOpen(false);
+                        }}
+                        className={`w-full min-h-11 px-3 py-2 rounded-[12px] text-left flex items-center justify-between gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand ${
+                          selected
+                            ? "bg-[var(--bg-brand-subtle)] text-[var(--text-brand)]"
+                            : "hover:bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold truncate">
+                            {b.name}
+                          </p>
+                          <p className="text-[12px] text-[var(--text-secondary)] truncate">
+                            {b.birdCount.toLocaleString("id-ID")} ekor
+                          </p>
+                        </div>
+                        {selected && (
+                          <span className="size-2 rounded-full bg-[var(--status-aman-solid)]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                  <div className="border-t border-[var(--border-subtle)] my-1" />
+                  <Link
+                    href="/setup/kandang"
+                    onClick={() => setBarnMenuOpen(false)}
+                    className="min-h-11 px-3 py-2 rounded-[12px] text-[13px] font-semibold text-[var(--text-brand)] hover:bg-[var(--bg-brand-subtle)] inline-flex items-center gap-2 transition-colors duration-200 focus-ring-brand"
+                  >
+                    <Plus className="size-4" />
+                    <span>Tambah kandang</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Desktop Calm Floating Pill Header (>= 1024px) */}
@@ -158,7 +267,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/"
             className="focus-ring-brand rounded-[var(--radius-sm)] shrink-0"
           >
-            <LogoHorizontal size="sm" />
+            <LogoHorizontal size="sm" reversed={isDark} />
           </Link>
 
           {/* Quiet Center Navigation */}
@@ -181,7 +290,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className={`h-10 px-4 rounded-full inline-flex items-center gap-2 text-[13px] font-semibold transition-colors duration-200 focus-ring-brand ${
                     active
                       ? "bg-white text-[var(--text-brand)] shadow-[0_2px_8px_rgba(24,34,29,0.06)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/50"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -196,8 +305,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Right: Clean Barn Switcher + Rover Button */}
-          <div className="flex items-center gap-2.5">
+          {/* Right: Dark Mode Toggle + Clean Barn Switcher + Rover Button */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                isDark
+                  ? "Ubah ke mode siang (terang)"
+                  : "Ubah ke mode malam (gelap)"
+              }
+              title={isDark ? "Mode Siang" : "Mode Malam Kandang"}
+              className="size-10 rounded-full bg-[#F2F5F1] hover:bg-[var(--bg-strong)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-200 cursor-pointer focus-ring-brand"
+            >
+              {isDark ? (
+                <Sun className="size-4 text-[#FCD34D]" />
+              ) : (
+                <Moon className="size-4 text-[var(--text-brand)]" />
+              )}
+            </button>
+
             {activeBarn && (
               <div className="relative">
                 <button
@@ -205,7 +332,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-expanded={barnMenuOpen}
                   aria-haspopup="listbox"
                   onClick={() => setBarnMenuOpen((o) => !o)}
-                  className="h-10 pl-4 pr-3 rounded-full bg-[#F2F5F1] hover:bg-[#E7ECE5] inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
+                  className="h-10 pl-4 pr-3 rounded-full bg-[#F2F5F1] hover:bg-[var(--bg-strong)] inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
                 >
                   <span>{activeBarn.name}</span>
                   <span className="text-[12px] font-normal text-[var(--text-secondary)]">
@@ -217,7 +344,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {barnMenuOpen && (
                   <div
                     onMouseLeave={() => setBarnMenuOpen(false)}
-                    className="absolute right-0 mt-2 w-64 rounded-[20px] bg-white border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1"
+                    className="absolute right-0 mt-2 w-64 rounded-[20px] bg-white border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1 animate-modal"
                   >
                     {barns.map((b) => {
                       const selected = b.id === activeBarn.id;
@@ -231,8 +358,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           }}
                           className={`w-full min-h-11 px-3 py-2.5 rounded-[12px] text-left flex items-center justify-between gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand ${
                             selected
-                              ? "bg-[var(--hijau-50)] text-[var(--text-brand)]"
-                              : "hover:bg-[var(--bg-page)] text-[var(--text-primary)]"
+                              ? "bg-[var(--bg-brand-subtle)] text-[var(--text-brand)]"
+                              : "hover:bg-[var(--bg-subtle)] text-[var(--text-primary)]"
                           }`}
                         >
                           <div className="min-w-0">
@@ -253,7 +380,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/setup/kandang"
                       onClick={() => setBarnMenuOpen(false)}
-                      className="min-h-11 px-3 py-2 rounded-[12px] text-[13px] font-semibold text-[var(--text-brand)] hover:bg-[var(--hijau-50)] inline-flex items-center gap-2 transition-colors duration-200 focus-ring-brand"
+                      className="min-h-11 px-3 py-2 rounded-[12px] text-[13px] font-semibold text-[var(--text-brand)] hover:bg-[var(--bg-brand-subtle)] inline-flex items-center gap-2 transition-colors duration-200 focus-ring-brand"
                     >
                       <Plus className="size-4" />
                       <span>Tambah kandang</span>
@@ -268,7 +395,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setRoverSheetOpen(true)}
               className="h-10 px-4 rounded-full bg-[var(--bg-brand)] hover:bg-[var(--bg-brand-hover)] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
             >
-              <span className="size-2 rounded-full bg-[#6EE7B7]" />
+              <span className="relative flex size-2" aria-hidden="true">
+                <span className="absolute inset-0 rounded-full bg-[#6EE7B7] animate-pulse-ring" />
+                <span className="relative inline-flex size-2 rounded-full bg-[#6EE7B7]" />
+              </span>
               <span>Rover</span>
             </button>
           </div>
@@ -342,7 +472,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           type="button"
           aria-label="Buka panel Rover"
           onClick={() => setRoverSheetOpen(true)}
-          className="size-13 -mt-4 rounded-[18px] bg-gradient-to-b from-[#4E8A68] to-[#1D4A36] hover:from-[#3F7857] hover:to-[#12301F] active:brightness-95 text-white shadow-[0_8px_18px_-4px_rgba(29,74,54,0.45)] border-2 border-white flex items-center justify-center cursor-pointer transition-all duration-200 focus-ring-brand"
+          className="size-13 -mt-4 rounded-[18px] bg-gradient-to-b from-[#4E8A68] to-[#1D4A36] hover:from-[#3F7857] hover:to-[#12301F] active:brightness-95 text-white shadow-[0_8px_18px_-4px_rgba(29,74,54,0.45)] border-2 border-[var(--bg-surface)] flex items-center justify-center cursor-pointer transition-colors duration-200 focus-ring-brand"
         >
           <Radio className="size-6" />
         </button>

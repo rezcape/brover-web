@@ -206,7 +206,7 @@ export default function BerandaPage() {
       </div>
 
       {/* 2. PRIMARY FOCUS ROW: WHAT NEEDS ATTENTION NOW + TODAY'S WEATHER */}
-      <section className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 items-stretch">
+      <section className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 items-stretch animate-enter">
         {/* Left: Calm Editorial Priority Card (The #1 thing the farmer needs to know) */}
         <div className="relative overflow-hidden rounded-[var(--radius-2xl)] bg-gradient-to-br from-[#163A2A] via-[#1D4A36] to-[#2B6247] text-white p-6 sm:p-8 elevation-hero flex flex-col justify-between gap-6">
           {/* Soft organic contour decoration */}
@@ -221,11 +221,13 @@ export default function BerandaPage() {
           </svg>
 
           <div className="relative z-10 flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/14 backdrop-blur-xs text-[12px] font-semibold text-[#EEF5EF]">
-              <span
-                className="size-2 rounded-full bg-[#FCD34D]"
-                aria-hidden="true"
-              />
+            <span className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-white/14 backdrop-blur-xs text-[12px] font-semibold text-[#EEF5EF]">
+              <span className="relative flex size-2.5" aria-hidden="true">
+                {pendingCount > 0 && (
+                  <span className="absolute inset-0 rounded-full bg-[#FCD34D] animate-pulse-ring" />
+                )}
+                <span className="relative inline-flex size-2.5 rounded-full bg-[#FCD34D]" />
+              </span>
               Prioritas Pagi Ini
             </span>
             <span className="text-[13px] text-white/85 font-medium">
@@ -249,7 +251,7 @@ export default function BerandaPage() {
           <div className="relative z-10 flex flex-wrap items-center gap-3 pt-1">
             <Link
               href={pendingCount > 0 ? "/temuan?zona=B" : "/temuan"}
-              className="h-11 px-5 rounded-full bg-white hover:bg-[#EEF5EF] text-[#12301F] text-[14px] font-bold inline-flex items-center gap-2 transition-colors duration-200 shadow-xs focus-ring-on-dark"
+              className="h-11 px-5 rounded-full bg-[#F4FAF6] hover:bg-[#DCEADF] text-[#12301F] text-[14px] font-bold inline-flex items-center gap-2 transition-colors duration-200 shadow-xs focus-ring-on-dark"
             >
               <Camera className="size-4" aria-hidden="true" />
               <span>
@@ -305,7 +307,7 @@ export default function BerandaPage() {
       </section>
 
       {/* 3. THREE SIMPLE BARN COMFORT CARDS (biobot.farm clean circular-icon style) */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-enter-delay-1">
         {[
           {
             label: "Suhu Kandang",
@@ -362,7 +364,7 @@ export default function BerandaPage() {
       </section>
 
       {/* 4. VISUAL BARN ZONE MAP (Clean, Quiet, Interactive) */}
-      <section className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-6 items-stretch">
+      <section className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-6 items-stretch animate-enter-delay-2">
         {/* Clean Barn Floorplan */}
         <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 elevation-card flex flex-col justify-between gap-5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -425,13 +427,21 @@ export default function BerandaPage() {
                         <span className="font-display font-bold text-[20px] leading-none">
                           {zone.code}
                         </span>
-                        <ZIcon
-                          className={`size-4 ${
-                            zone.status === "Aman"
-                              ? "text-[var(--status-aman-solid)]"
-                              : ""
-                          }`}
-                        />
+                        <span className="relative inline-flex items-center justify-center">
+                          {zone.status === "Bahaya" && (
+                            <span
+                              className="absolute size-4 rounded-full bg-[#C2352B]/45 animate-pulse-ring"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <ZIcon
+                            className={`relative size-4 ${
+                              zone.status === "Aman"
+                                ? "text-[var(--status-aman-solid)]"
+                                : ""
+                            }`}
+                          />
+                        </span>
                       </div>
                       <span className="text-[12px] font-semibold">
                         {zone.status}
@@ -444,8 +454,11 @@ export default function BerandaPage() {
           </div>
         </div>
 
-        {/* Selected Zone Focused Summary Card */}
-        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 elevation-card flex flex-col justify-between gap-5">
+        {/* Selected Zone Focused Summary Card (Smooth transition when switching zones) */}
+        <div
+          key={activeZone.code}
+          className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 elevation-card flex flex-col justify-between gap-5 animate-enter"
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-[12px] font-semibold text-[var(--text-secondary)]">
