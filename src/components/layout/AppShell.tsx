@@ -55,10 +55,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     : 0;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#F5F7F4]">
-      {/* Subtle Offline Banner (Only when offline) */}
+    <div className="min-h-dvh flex flex-col bg-[var(--bg-canvas)]">
+      {/* Subtle Offline Banner (Only when offline — 44px touch target on action) */}
       {offlineSimulated && (
-        <div className="bg-[var(--status-waspada-bg)] border-b border-[var(--status-waspada-solid)]/40 px-4 lg:px-14 py-2 flex items-center justify-between gap-3 text-[13px]">
+        <div
+          role="status"
+          className="bg-[var(--status-waspada-bg)] border-b border-[var(--status-waspada-solid)]/40 px-4 lg:px-14 py-1.5 flex items-center justify-between gap-3 text-[13px]"
+        >
           <div className="flex items-center gap-2 text-[var(--status-waspada-fg)]">
             <WifiOff className="size-4 shrink-0" aria-hidden="true" />
             <span className="font-semibold">Mode tanpa internet</span>
@@ -69,16 +72,88 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setOfflineSimulated(false)}
-            className="text-[12px] font-semibold text-[var(--status-waspada-fg)] underline cursor-pointer shrink-0"
+            className="min-h-11 px-3 rounded-full text-[12px] font-semibold text-[var(--status-waspada-fg)] hover:bg-[var(--status-waspada-solid)]/15 underline transition-colors duration-200 cursor-pointer shrink-0 focus-ring-brand"
           >
             Sambungkan
           </button>
         </div>
       )}
 
-      {/* Desktop Calm Floating Pill Header */}
+      {/* Mobile Compact Context Header (< 1024px: Brand + 1-Tap Barn Switcher) */}
+      <header className="lg:hidden sticky top-0 z-30 bg-white/92 backdrop-blur-md border-b border-[var(--border-subtle)] px-4 h-15 flex items-center justify-between gap-2">
+        <Link
+          href="/"
+          className="focus-ring-brand rounded-[var(--radius-sm)] shrink-0"
+        >
+          <LogoHorizontal size="sm" />
+        </Link>
+
+        {activeBarn && (
+          <div className="relative">
+            <button
+              type="button"
+              aria-expanded={barnMenuOpen}
+              aria-haspopup="listbox"
+              onClick={() => setBarnMenuOpen((o) => !o)}
+              className="h-11 pl-3.5 pr-3 rounded-full bg-[#F2F5F1] hover:bg-[#E7ECE5] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
+            >
+              <span className="max-w-[116px] truncate">{activeBarn.name}</span>
+              <span className="text-[12px] font-normal text-[var(--text-secondary)]">
+                · H-{cycleDay}
+              </span>
+              <ChevronDown className="size-4 text-[var(--text-secondary)] shrink-0" />
+            </button>
+
+            {barnMenuOpen && (
+              <div className="absolute right-0 mt-2 w-64 rounded-[20px] bg-white border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1">
+                {barns.map((b) => {
+                  const selected = b.id === activeBarn.id;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveBarnId(b.id);
+                        setBarnMenuOpen(false);
+                      }}
+                      className={`w-full min-h-11 px-3 py-2 rounded-[12px] text-left flex items-center justify-between gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand ${
+                        selected
+                          ? "bg-[var(--hijau-50)] text-[var(--text-brand)]"
+                          : "hover:bg-[var(--bg-page)] text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold truncate">
+                          {b.name}
+                        </p>
+                        <p className="text-[12px] text-[var(--text-secondary)] truncate">
+                          {b.birdCount.toLocaleString("id-ID")} ekor
+                        </p>
+                      </div>
+                      {selected && (
+                        <span className="size-2 rounded-full bg-[var(--status-aman-solid)]" />
+                      )}
+                    </button>
+                  );
+                })}
+                <div className="border-t border-[var(--border-subtle)] my-1" />
+                <Link
+                  href="/setup/kandang"
+                  onClick={() => setBarnMenuOpen(false)}
+                  className="min-h-11 px-3 py-2 rounded-[12px] text-[13px] font-semibold text-[var(--text-brand)] hover:bg-[var(--hijau-50)] inline-flex items-center gap-2 transition-colors duration-200 focus-ring-brand"
+                >
+                  <Plus className="size-4" />
+                  <span>Tambah kandang</span>
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
+      </header>
+
+      {/* Desktop Calm Floating Pill Header (>= 1024px) */}
       <div className="hidden lg:block sticky top-4 z-30 px-8 xl:px-12">
-        <header className="max-w-[1180px] mx-auto h-[66px] px-6 rounded-full bg-white/88 backdrop-blur-md border border-[#E3E8E1] shadow-[0_8px_28px_-12px_rgba(24,34,29,0.08)] flex items-center justify-between gap-4">
+        <header className="max-w-[1180px] mx-auto h-[68px] px-6 rounded-full bg-white/90 backdrop-blur-md border border-[var(--border-subtle)] shadow-[0_8px_28px_-12px_rgba(24,34,29,0.08)] flex items-center justify-between gap-4">
           <Link
             href="/"
             className="focus-ring-brand rounded-[var(--radius-sm)] shrink-0"
@@ -102,10 +177,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  className={`h-9 px-4 rounded-full inline-flex items-center gap-2 text-[13px] font-semibold transition-all focus-ring-brand ${
+                  aria-current={active ? "page" : undefined}
+                  className={`h-10 px-4 rounded-full inline-flex items-center gap-2 text-[13px] font-semibold transition-colors duration-200 focus-ring-brand ${
                     active
                       ? "bg-white text-[var(--text-brand)] shadow-[0_2px_8px_rgba(24,34,29,0.06)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/50"
                   }`}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -126,8 +202,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="relative">
                 <button
                   type="button"
+                  aria-expanded={barnMenuOpen}
+                  aria-haspopup="listbox"
                   onClick={() => setBarnMenuOpen((o) => !o)}
-                  className="h-9 pl-3.5 pr-3 rounded-full bg-[#F2F5F1] hover:bg-[#E7ECE5] inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)] transition-colors cursor-pointer focus-ring-brand"
+                  className="h-10 pl-4 pr-3 rounded-full bg-[#F2F5F1] hover:bg-[#E7ECE5] inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
                 >
                   <span>{activeBarn.name}</span>
                   <span className="text-[12px] font-normal text-[var(--text-secondary)]">
@@ -139,7 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {barnMenuOpen && (
                   <div
                     onMouseLeave={() => setBarnMenuOpen(false)}
-                    className="absolute right-0 mt-2 w-60 rounded-[20px] bg-white border border-[#E3E8E1] elevation-overlay p-2 z-50 flex flex-col gap-1"
+                    className="absolute right-0 mt-2 w-64 rounded-[20px] bg-white border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1"
                   >
                     {barns.map((b) => {
                       const selected = b.id === activeBarn.id;
@@ -151,7 +229,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             setActiveBarnId(b.id);
                             setBarnMenuOpen(false);
                           }}
-                          className={`w-full px-3 py-2.5 rounded-[12px] text-left flex items-center justify-between gap-2 cursor-pointer ${
+                          className={`w-full min-h-11 px-3 py-2.5 rounded-[12px] text-left flex items-center justify-between gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand ${
                             selected
                               ? "bg-[var(--hijau-50)] text-[var(--text-brand)]"
                               : "hover:bg-[var(--bg-page)] text-[var(--text-primary)]"
@@ -171,11 +249,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         </button>
                       );
                     })}
-                    <div className="border-t border-[#E3E8E1] my-1" />
+                    <div className="border-t border-[var(--border-subtle)] my-1" />
                     <Link
                       href="/setup/kandang"
                       onClick={() => setBarnMenuOpen(false)}
-                      className="px-3 py-2 rounded-[12px] text-[13px] font-semibold text-[var(--text-brand)] hover:bg-[var(--hijau-50)] inline-flex items-center gap-2"
+                      className="min-h-11 px-3 py-2 rounded-[12px] text-[13px] font-semibold text-[var(--text-brand)] hover:bg-[var(--hijau-50)] inline-flex items-center gap-2 transition-colors duration-200 focus-ring-brand"
                     >
                       <Plus className="size-4" />
                       <span>Tambah kandang</span>
@@ -188,7 +266,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setRoverSheetOpen(true)}
-              className="h-9 px-4 rounded-full bg-[var(--bg-brand)] hover:bg-[var(--bg-brand-hover)] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer focus-ring-brand"
+              className="h-10 px-4 rounded-full bg-[var(--bg-brand)] hover:bg-[var(--bg-brand-hover)] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
             >
               <span className="size-2 rounded-full bg-[#6EE7B7]" />
               <span>Rover</span>
@@ -205,11 +283,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Bar with Fairm Center Rover Action */}
       <nav
         aria-label="Navigasi bawah"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E3E8E1] h-[74px] px-3 flex items-center justify-around"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[var(--border-subtle)] h-[74px] px-2 flex items-center justify-around"
       >
         <Link
           href="/"
-          className="flex flex-col items-center justify-center gap-1 flex-1 h-14"
+          aria-current={pathname === "/" ? "page" : undefined}
+          className="flex flex-col items-center justify-center gap-1 flex-1 min-h-12 rounded-[12px] transition-colors duration-200 focus-ring-brand"
         >
           <House
             className={`size-5 ${
@@ -231,7 +310,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <Link
           href="/temuan"
-          className="relative flex flex-col items-center justify-center gap-1 flex-1 h-14"
+          aria-current={pathname.startsWith("/temuan") ? "page" : undefined}
+          className="relative flex flex-col items-center justify-center gap-1 flex-1 min-h-12 rounded-[12px] transition-colors duration-200 focus-ring-brand"
         >
           <span className="relative">
             <Camera
@@ -260,16 +340,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <button
           type="button"
-          aria-label="Buka Rover"
+          aria-label="Buka panel Rover"
           onClick={() => setRoverSheetOpen(true)}
-          className="size-13 -mt-4 rounded-[18px] bg-gradient-to-b from-[#4E8A68] to-[#1D4A36] text-white shadow-[0_8px_18px_-4px_rgba(29,74,54,0.45)] border-2 border-white flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+          className="size-13 -mt-4 rounded-[18px] bg-gradient-to-b from-[#4E8A68] to-[#1D4A36] hover:from-[#3F7857] hover:to-[#12301F] active:brightness-95 text-white shadow-[0_8px_18px_-4px_rgba(29,74,54,0.45)] border-2 border-white flex items-center justify-center cursor-pointer transition-all duration-200 focus-ring-brand"
         >
           <Radio className="size-6" />
         </button>
 
         <Link
           href="/tren"
-          className="flex flex-col items-center justify-center gap-1 flex-1 h-14"
+          aria-current={pathname.startsWith("/tren") ? "page" : undefined}
+          className="flex flex-col items-center justify-center gap-1 flex-1 min-h-12 rounded-[12px] transition-colors duration-200 focus-ring-brand"
         >
           <LineChart
             className={`size-5 ${
@@ -291,13 +372,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <Link
           href="/lainnya"
-          className="flex flex-col items-center justify-center gap-1 flex-1 h-14"
+          aria-current={pathname.startsWith("/lainnya") ? "page" : undefined}
+          className="flex flex-col items-center justify-center gap-1 flex-1 min-h-12 rounded-[12px] transition-colors duration-200 focus-ring-brand"
         >
           <LayoutGrid
             className={`size-5 ${
               pathname.startsWith("/lainnya")
                 ? "text-[var(--text-brand)]"
-                : "font-medium text-[var(--text-secondary)]"
+                : "text-[var(--text-secondary)]"
             }`}
           />
           <span

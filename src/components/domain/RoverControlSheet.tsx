@@ -71,6 +71,15 @@ export function RoverControlModal({
     return () => window.clearTimeout(done);
   }, [samplingAudio]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open || !activeBarn) return null;
 
   const sanitation = activeBarn.sanitation;
@@ -85,9 +94,13 @@ export function RoverControlModal({
       role="dialog"
       aria-modal="true"
       aria-label="Panel Rover"
+      onClick={onClose}
       className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-[#12301f]/45 backdrop-blur-[3px] p-0 lg:p-6"
     >
-      <div className="w-full max-w-[460px] bg-white rounded-t-[28px] lg:rounded-[28px] border border-[#E3E8E1] elevation-overlay p-6 flex flex-col gap-5">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[460px] bg-white rounded-t-[var(--radius-2xl)] lg:rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] elevation-overlay p-6 flex flex-col gap-5"
+      >
         <div className="lg:hidden w-10 h-1.5 rounded-full bg-[var(--bg-strong)] mx-auto -mt-1" />
 
         {/* Clean Header */}
@@ -111,13 +124,13 @@ export function RoverControlModal({
             type="button"
             aria-label="Tutup"
             onClick={onClose}
-            className="size-10 rounded-full hover:bg-[var(--bg-subtle)] inline-flex items-center justify-center text-[var(--text-secondary)] cursor-pointer"
+            className="size-11 rounded-full hover:bg-[var(--bg-subtle)] inline-flex items-center justify-center text-[var(--text-secondary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
           >
             <X className="size-5" />
           </button>
         </div>
 
-        {/* 3 Clean Pills */}
+        {/* 3 Clean Pills (44px touch target) */}
         <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[#F2F5F1]">
           {(
             [
@@ -130,7 +143,7 @@ export function RoverControlModal({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`h-9 rounded-full text-[13px] font-semibold transition-all cursor-pointer ${
+              className={`h-11 rounded-full text-[13px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
                 tab === t.id
                   ? "bg-white text-[var(--text-brand)] shadow-xs"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -278,7 +291,7 @@ export function RoverControlModal({
                     <button
                       type="button"
                       onClick={() => setSyncInterrupted(true)}
-                      className="text-[11px] font-semibold text-[var(--text-brand)] hover:underline cursor-pointer"
+                      className="min-h-11 px-3 rounded-full text-[12px] font-semibold text-[var(--text-brand)] hover:bg-[var(--hijau-50)] hover:underline transition-colors duration-200 cursor-pointer focus-ring-brand"
                     >
                       Coba simulasi putus
                     </button>

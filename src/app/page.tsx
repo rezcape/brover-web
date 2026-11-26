@@ -119,7 +119,7 @@ export default function BerandaPage() {
   if (!activeBarn.hasSyncedData) {
     return (
       <div className="max-w-[680px] mx-auto py-6 flex flex-col items-center text-center gap-6">
-        <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-8 sm:p-12 shadow-[0_14px_40px_-16px_rgba(24,34,29,0.07)] flex flex-col items-center gap-5 w-full">
+        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-8 sm:p-12 elevation-card flex flex-col items-center gap-5 w-full">
           <div className="rounded-[22px] bg-[var(--sekam-100)]/60 p-5">
             <Illustration variant="buku-kosong" className="w-48" />
           </div>
@@ -173,11 +173,14 @@ export default function BerandaPage() {
       {/* 1. CALM HUMAN GREETING + LOCATION */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
         <div className="flex flex-col gap-1">
-          <p className="text-[14px] font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
+          <p className="text-[14px] font-medium text-[var(--text-secondary)] flex items-center gap-1.5 flex-wrap">
             <span>Selamat pagi, {user?.name ?? "Pak Hendra"}</span>
             <span>·</span>
             <span className="inline-flex items-center gap-1">
-              <MapPin className="size-3.5 text-[var(--text-brand)]" />
+              <MapPin
+                className="size-3.5 text-[var(--text-brand)]"
+                aria-hidden="true"
+              />
               {activeBarn.location}
             </span>
           </p>
@@ -192,9 +195,12 @@ export default function BerandaPage() {
         <button
           type="button"
           onClick={() => openRover("sync")}
-          className="self-start sm:self-auto h-10 px-4 rounded-full bg-white hover:bg-[var(--hijau-50)] border border-[#E3E8E1] shadow-[0_2px_8px_rgba(24,34,29,0.04)] text-[13px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors cursor-pointer focus-ring-brand"
+          className="self-start sm:self-auto h-11 px-4 rounded-full bg-white hover:bg-[var(--hijau-50)] border border-[var(--border-subtle)] shadow-[0_2px_8px_rgba(24,34,29,0.04)] text-[13px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
         >
-          <RefreshCw className="size-3.5 text-[var(--text-brand)]" />
+          <RefreshCw
+            className="size-4 text-[var(--text-brand)]"
+            aria-hidden="true"
+          />
           <span>Diperbarui {activeBarn.lastSyncedAt ?? "07.42"}</span>
         </button>
       </div>
@@ -202,7 +208,7 @@ export default function BerandaPage() {
       {/* 2. PRIMARY FOCUS ROW: WHAT NEEDS ATTENTION NOW + TODAY'S WEATHER */}
       <section className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 items-stretch">
         {/* Left: Calm Editorial Priority Card (The #1 thing the farmer needs to know) */}
-        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#163A2A] via-[#1D4A36] to-[#2B6247] text-white p-6 sm:p-8 shadow-[0_18px_38px_-16px_rgba(22,58,42,0.4)] flex flex-col justify-between gap-6">
+        <div className="relative overflow-hidden rounded-[var(--radius-2xl)] bg-gradient-to-br from-[#163A2A] via-[#1D4A36] to-[#2B6247] text-white p-6 sm:p-8 elevation-hero flex flex-col justify-between gap-6">
           {/* Soft organic contour decoration */}
           <svg
             viewBox="0 0 320 200"
@@ -216,10 +222,13 @@ export default function BerandaPage() {
 
           <div className="relative z-10 flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/14 backdrop-blur-xs text-[12px] font-semibold text-[#EEF5EF]">
-              <span className="size-2 rounded-full bg-[#FCD34D]" />
+              <span
+                className="size-2 rounded-full bg-[#FCD34D]"
+                aria-hidden="true"
+              />
               Prioritas Pagi Ini
             </span>
-            <span className="text-[13px] text-white/75 font-medium">
+            <span className="text-[13px] text-white/85 font-medium">
               {activeBarn.birdCount.toLocaleString("id-ID")} ekor
             </span>
           </div>
@@ -230,7 +239,7 @@ export default function BerandaPage() {
                 ? "Cek Zona B terlebih dahulu."
                 : "Semua temuan utama sudah dicek."}
             </h2>
-            <p className="text-[15px] leading-6 text-white/85">
+            <p className="text-[15px] leading-6 text-[#EEF5EF]">
               {pendingCount > 0
                 ? "Ditemukan kotoran berdarah dan suara ngorok di jalur tengah. Pisahkan ayam yang tampak lesu."
                 : "Kondisi kandang hari ini sudah ditindaklanjuti. Tetap pantau aliran udara menjelang siang."}
@@ -240,23 +249,23 @@ export default function BerandaPage() {
           <div className="relative z-10 flex flex-wrap items-center gap-3 pt-1">
             <Link
               href={pendingCount > 0 ? "/temuan?zona=B" : "/temuan"}
-              className="h-11 px-5 rounded-full bg-white hover:bg-[#EEF5EF] text-[#12301F] text-[14px] font-bold inline-flex items-center gap-2 transition-colors shadow-xs"
+              className="h-11 px-5 rounded-full bg-white hover:bg-[#EEF5EF] text-[#12301F] text-[14px] font-bold inline-flex items-center gap-2 transition-colors duration-200 shadow-xs focus-ring-on-dark"
             >
-              <Camera className="size-4" />
+              <Camera className="size-4" aria-hidden="true" />
               <span>
                 {pendingCount > 0
                   ? `Lihat ${pendingCount} Temuan`
                   : "Buka Catatan Temuan"}
               </span>
-              <ArrowRight className="size-4" />
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
 
             <button
               type="button"
               onClick={() => openRover("control")}
-              className="h-11 px-4 rounded-full bg-white/12 hover:bg-white/20 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="h-11 px-4 rounded-full bg-white/14 hover:bg-white/22 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-on-dark"
             >
-              <Radio className="size-4" />
+              <Radio className="size-4" aria-hidden="true" />
               <span>Kendali Rover</span>
             </button>
           </div>
@@ -265,14 +274,14 @@ export default function BerandaPage() {
         {/* Right: Fairm-Inspired Soft Atmospheric Weather Card */}
         <Link
           href="/tren"
-          className="group rounded-[28px] bg-gradient-to-b from-white to-[#EEF5EF]/75 border border-[#E3E8E1] p-6 sm:p-7 shadow-[0_12px_32px_-14px_rgba(24,34,29,0.06)] flex flex-col justify-between gap-4 focus-ring-brand"
+          className="group rounded-[var(--radius-2xl)] bg-gradient-to-b from-white to-[#EEF5EF]/75 border border-[var(--border-subtle)] hover:border-[var(--hijau-400)] p-6 sm:p-7 elevation-card flex flex-col justify-between gap-4 transition-colors duration-200 focus-ring-brand"
         >
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-semibold text-[var(--text-secondary)]">
               Cuaca Siang Ini
             </span>
-            <span className="size-8 rounded-full bg-[var(--bg-page)] group-hover:bg-[var(--bg-brand-subtle)] transition-colors flex items-center justify-center text-[var(--text-brand)]">
-              <ArrowUpRight className="size-4" />
+            <span className="size-9 rounded-full bg-[var(--bg-page)] group-hover:bg-[var(--bg-brand-subtle)] transition-colors duration-200 flex items-center justify-center text-[var(--text-brand)]">
+              <ArrowUpRight className="size-4" aria-hidden="true" />
             </span>
           </div>
 
@@ -288,7 +297,7 @@ export default function BerandaPage() {
             </div>
           </div>
 
-          <div className="rounded-[16px] bg-white/90 border border-[#E3E8E1]/80 px-4 py-3 text-[13px] leading-5 text-[var(--text-primary)]">
+          <div className="rounded-[16px] bg-white/90 border border-[var(--border-subtle)] px-4 py-3 text-[13px] leading-5 text-[var(--text-primary)]">
             <strong>Saran:</strong> Buka tirai & tambah air minum sejuk sebelum
             jam <strong>11.00</strong>.
           </div>
@@ -329,12 +338,12 @@ export default function BerandaPage() {
             <Link
               key={item.label}
               href="/tren"
-              className="rounded-[24px] bg-white border border-[#E3E8E1] hover:border-[var(--hijau-400)] p-5 shadow-[0_8px_24px_-12px_rgba(24,34,29,0.05)] flex items-center gap-4 transition-colors focus-ring-brand"
+              className="rounded-[var(--radius-xl)] bg-white border border-[var(--border-subtle)] hover:border-[var(--hijau-400)] p-5 elevation-card flex items-center gap-4 transition-colors duration-200 focus-ring-brand"
             >
               <div
                 className={`size-13 rounded-full flex items-center justify-center shrink-0 ${badgeStyle}`}
               >
-                <ItemIcon className="size-6" />
+                <ItemIcon className="size-6" aria-hidden="true" />
               </div>
               <div className="min-w-0">
                 <p className="text-[13px] font-medium text-[var(--text-secondary)]">
@@ -355,7 +364,7 @@ export default function BerandaPage() {
       {/* 4. VISUAL BARN ZONE MAP (Clean, Quiet, Interactive) */}
       <section className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-6 items-stretch">
         {/* Clean Barn Floorplan */}
-        <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 sm:p-7 shadow-[0_10px_30px_-14px_rgba(24,34,29,0.05)] flex flex-col justify-between gap-5">
+        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 elevation-card flex flex-col justify-between gap-5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <h2 className="font-display font-bold text-[20px] leading-7 text-[var(--text-primary)]">
@@ -366,12 +375,12 @@ export default function BerandaPage() {
               </p>
             </div>
 
-            <span className="px-3 py-1 rounded-full bg-[#F5F7F4] text-[12px] font-medium text-[var(--text-secondary)]">
+            <span className="px-3 py-1 rounded-full bg-[var(--bg-canvas)] text-[12px] font-medium text-[var(--text-secondary)]">
               Pintu masuk di kiri
             </span>
           </div>
 
-          <div className="rounded-[22px] bg-[#F7F8F5] border border-[#E6EBE4] p-4 flex flex-col gap-3">
+          <div className="rounded-[22px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-4 flex flex-col gap-3">
             {zoneGrid.map((row, rIdx) => (
               <div
                 key={rIdx}
@@ -404,7 +413,7 @@ export default function BerandaPage() {
                       key={zone.code}
                       type="button"
                       onClick={() => setSelectedZoneCode(zone.code)}
-                      className={`h-[88px] sm:h-[96px] rounded-[18px] border p-3.5 flex flex-col justify-between text-left transition-all cursor-pointer focus-ring-brand ${
+                      className={`h-[88px] sm:h-[96px] rounded-[18px] border p-3.5 flex flex-col justify-between text-left transition-colors duration-200 cursor-pointer focus-ring-brand ${
                         style.bg
                       } ${
                         selected
@@ -436,7 +445,7 @@ export default function BerandaPage() {
         </div>
 
         {/* Selected Zone Focused Summary Card */}
-        <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 sm:p-7 shadow-[0_10px_30px_-14px_rgba(24,34,29,0.05)] flex flex-col justify-between gap-5">
+        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 elevation-card flex flex-col justify-between gap-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-[12px] font-semibold text-[var(--text-secondary)]">
@@ -452,7 +461,7 @@ export default function BerandaPage() {
             <StatusBadge status={activeZone.status} />
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 rounded-[18px] bg-[#F5F7F4] p-4">
+          <div className="grid grid-cols-3 gap-2.5 rounded-[18px] bg-[var(--bg-canvas)] p-4">
             <div>
               <p className="text-[12px] text-[var(--text-secondary)]">Suhu</p>
               <p className="text-[18px] font-bold text-[var(--text-primary)] mt-0.5">
@@ -468,7 +477,10 @@ export default function BerandaPage() {
             <div className="border-l border-[#DDE3DB] pl-3">
               <p className="text-[12px] text-[var(--text-secondary)]">Suara</p>
               <p className="text-[15px] font-bold text-[var(--text-primary)] mt-1 inline-flex items-center gap-1">
-                <AudioLines className="size-4 text-[var(--text-brand)]" />
+                <AudioLines
+                  className="size-4 text-[var(--text-brand)]"
+                  aria-hidden="true"
+                />
                 {activeZone.audioClass.includes("Ngorok") ? "Ngorok" : "Tenang"}
               </p>
             </div>
@@ -488,11 +500,12 @@ export default function BerandaPage() {
             {!sanitationDone && (
               <button
                 type="button"
+                aria-label="Ceklis bersih roda Rover"
                 onClick={() => openRover("sanitation")}
                 title="Ceklis bersih roda Rover"
-                className="size-11 rounded-[12px] bg-[var(--sekam-100)] hover:bg-[var(--sekam-400)]/25 text-[var(--sekam-700)] flex items-center justify-center shrink-0 cursor-pointer"
+                className="size-11 rounded-[12px] bg-[var(--sekam-100)] hover:bg-[var(--sekam-400)]/25 text-[var(--sekam-700)] flex items-center justify-center shrink-0 transition-colors duration-200 cursor-pointer focus-ring-brand"
               >
-                <ShieldCheck className="size-5" />
+                <ShieldCheck className="size-5" aria-hidden="true" />
               </button>
             )}
           </div>

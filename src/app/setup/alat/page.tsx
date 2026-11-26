@@ -117,7 +117,7 @@ export default function SetupAlatPage() {
           <button
             type="button"
             onClick={handleScan}
-            className="text-[12px] leading-4 font-semibold text-[var(--text-brand)] hover:underline cursor-pointer"
+            className="min-h-11 px-3 rounded-full text-[12px] leading-4 font-semibold text-[var(--text-brand)] hover:bg-[var(--hijau-50)] hover:underline transition-colors duration-200 cursor-pointer focus-ring-brand"
           >
             Pindai ulang
           </button>
@@ -130,23 +130,22 @@ export default function SetupAlatPage() {
               prev === DISCOVERED_DEVICE.id ? null : DISCOVERED_DEVICE.id
             )
           }
-          className={`w-full rounded-[var(--radius-md)] p-3 flex items-center justify-between gap-3 text-left transition-all cursor-pointer focus-ring-brand ${
+          className={`w-full rounded-[var(--radius-md)] p-3.5 flex items-center justify-between gap-3 text-left transition-colors duration-200 cursor-pointer focus-ring-brand ${
             selectedDevice === DISCOVERED_DEVICE.id
               ? "bg-[var(--bg-surface)] border-2 border-[var(--border-brand)] elevation-raised"
               : "bg-[var(--bg-surface)] border border-[var(--border-default)] hover:border-[var(--border-strong)]"
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 rounded-[var(--radius-sm)] bg-[var(--bg-brand-subtle)] text-[var(--text-brand)] flex items-center justify-center shrink-0">
+            <div className="size-11 rounded-[var(--radius-sm)] bg-[var(--bg-brand-subtle)] text-[var(--text-brand)] flex items-center justify-center shrink-0">
               <BatteryMedium className="size-5" />
             </div>
             <div className="min-w-0">
               <p className="text-[16px] leading-6 font-semibold text-[var(--text-primary)] truncate">
-                {DISCOVERED_DEVICE.id}
+                Rover Kandang Utama
               </p>
               <p className="text-[12px] leading-4 font-medium text-[var(--text-secondary)]">
-                Baterai {DISCOVERED_DEVICE.battery}% · siap dipakai (1 unit / 1
-                kandang)
+                Baterai {DISCOVERED_DEVICE.battery}% · siap dipakai (1 unit khusus 1 kandang)
               </p>
             </div>
           </div>

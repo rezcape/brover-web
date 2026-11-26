@@ -183,10 +183,10 @@ function FindingVisualFrame({
                 key={idx}
                 type="button"
                 onClick={() => onChangePhoto(idx)}
-                className={`h-6 px-2.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                className={`h-9 min-w-10 px-3 rounded-full text-[12px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-on-dark ${
                   photoIdx === idx
                     ? "bg-white text-[#18221D]"
-                    : "text-white/80 hover:text-white"
+                    : "text-white/85 hover:text-white"
                 }`}
               >
                 #{idx + 1}
@@ -401,6 +401,15 @@ function SendToVetModal({
     }
   }, [vetContact, open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const normalizePhone = (raw: string) => {
@@ -445,9 +454,13 @@ function SendToVetModal({
       role="dialog"
       aria-modal="true"
       aria-label="Kirim ke dokter hewan"
+      onClick={onClose}
       className="fixed inset-0 z-50 bg-[#122019]/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="w-full max-w-[560px] max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-white border border-[#E3E8E1] p-6 sm:p-7 shadow-[0_24px_60px_-16px_rgba(18,32,25,0.35)] flex flex-col gap-5">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[560px] max-h-[92vh] overflow-y-auto rounded-t-[var(--radius-2xl)] sm:rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 shadow-[0_24px_60px_-16px_rgba(18,32,25,0.35)] flex flex-col gap-5"
+      >
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="font-display font-bold text-[22px] leading-7 text-[var(--text-primary)]">
@@ -461,7 +474,7 @@ function SendToVetModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="size-10 rounded-full bg-[#F5F7F4] hover:bg-[#E8ECE6] flex items-center justify-center text-[var(--text-primary)] cursor-pointer"
+            className="size-11 rounded-full bg-[#F5F7F4] hover:bg-[#E8ECE6] flex items-center justify-center text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
           >
             <X className="size-5" />
           </button>
@@ -469,7 +482,7 @@ function SendToVetModal({
 
         {/* Contact Block: First-time form OR compact saved pill (Figma C3 / GC3) */}
         {editingContact ? (
-          <div className="rounded-[20px] bg-[#F7F8F5] border border-[#E3E8E1] p-4 sm:p-5 flex flex-col gap-3.5">
+          <div className="rounded-[20px] bg-[#F7F8F5] border border-[var(--border-subtle)] p-4 sm:p-5 flex flex-col gap-3.5">
             <div className="flex items-start justify-between gap-2 flex-wrap">
               <div>
                 <p className="text-[15px] font-bold text-[var(--text-primary)]">
@@ -486,7 +499,7 @@ function SendToVetModal({
                   setVetWa("081380002026");
                   setContactError("");
                 }}
-                className="px-3 py-1 rounded-full bg-[var(--bg-brand-subtle)] text-[var(--text-brand)] text-[12px] font-semibold hover:opacity-90 cursor-pointer"
+                className="min-h-11 px-3.5 rounded-full bg-[var(--bg-brand-subtle)] hover:bg-[var(--bg-brand-subtle-pressed)] text-[var(--text-brand)] text-[12px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand"
               >
                 Isi Dokter Pendamping
               </button>
@@ -509,7 +522,10 @@ function SendToVetModal({
             </div>
 
             {contactError && (
-              <p className="text-[12px] font-semibold text-[var(--status-bahaya-fg)]">
+              <p
+                role="alert"
+                className="text-[12px] font-semibold text-[var(--status-bahaya-fg)]"
+              >
                 {contactError}
               </p>
             )}
@@ -532,7 +548,7 @@ function SendToVetModal({
             <button
               type="button"
               onClick={() => setEditingContact(true)}
-              className="text-[13px] font-semibold text-[var(--text-brand)] hover:underline cursor-pointer shrink-0"
+              className="min-h-11 px-3 rounded-full text-[13px] font-semibold text-[var(--text-brand)] hover:bg-white/60 hover:underline transition-colors duration-200 cursor-pointer shrink-0 focus-ring-brand"
             >
               Ubah
             </button>
@@ -553,7 +569,7 @@ function SendToVetModal({
             ].map((chip) => (
               <span
                 key={chip}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F7F4] border border-[#E3E8E1] text-[12px] font-medium text-[var(--text-primary)]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F7F4] border border-[var(--border-subtle)] text-[12px] font-medium text-[var(--text-primary)]"
               >
                 <Check className="size-3.5 text-[var(--text-brand)]" />
                 {chip}
@@ -574,7 +590,7 @@ function SendToVetModal({
             <button
               type="button"
               onClick={handleCopyMessage}
-              className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--text-brand)] cursor-pointer"
+              className="min-h-11 px-3 rounded-full inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-brand)] hover:bg-[var(--hijau-50)] transition-colors duration-200 cursor-pointer focus-ring-brand"
             >
               <Copy className="size-3.5" />
               <span>{copied ? "Tersalin" : "Salin teks"}</span>
@@ -699,7 +715,7 @@ function TemuanView() {
   if (!activeBarn.hasSyncedData) {
     return (
       <div className="max-w-[640px] mx-auto py-6">
-        <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-8 sm:p-12 text-center flex flex-col items-center gap-4 shadow-[0_12px_32px_-16px_rgba(24,34,29,0.06)]">
+        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-8 sm:p-12 text-center flex flex-col items-center gap-4 shadow-[0_12px_32px_-16px_rgba(24,34,29,0.06)]">
           <Illustration variant="buku-kosong" className="w-44" />
           <h1 className="font-display font-bold text-[24px] text-[var(--text-primary)]">
             Belum ada catatan temuan
@@ -735,13 +751,13 @@ function TemuanView() {
           </h1>
         </div>
 
-        {/* Zone filter chip (GC2 / C1) */}
+        {/* Zone filter chip (GC2 / C1 — 44px touch target) */}
         <div className="flex items-center gap-2 flex-wrap">
           {zoneParam ? (
             <button
               type="button"
               onClick={clearZoneFilter}
-              className="h-10 pl-3.5 pr-2.5 rounded-full bg-[var(--bg-brand)] text-white text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer shadow-xs"
+              className="h-11 pl-4 pr-3 rounded-full bg-[var(--bg-brand)] hover:bg-[var(--bg-brand-hover)] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer shadow-xs focus-ring-brand"
             >
               <span>Zona {zoneParam}</span>
               <span className="size-5 rounded-full bg-white/20 flex items-center justify-center">
@@ -749,7 +765,7 @@ function TemuanView() {
               </span>
             </button>
           ) : (
-            <span className="h-10 px-4 rounded-full bg-white border border-[#E3E8E1] text-[13px] font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1.5">
+            <span className="h-11 px-4 rounded-full bg-white border border-[var(--border-subtle)] text-[13px] font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1.5">
               <MapPin className="size-3.5 text-[var(--text-brand)]" />
               Semua zona
             </span>
@@ -757,7 +773,7 @@ function TemuanView() {
         </div>
       </div>
 
-      {/* 2. FILTER PILL TABS */}
+      {/* 2. FILTER PILL TABS (375px-safe padding & 44px touch target) */}
       <div
         className={`flex items-center justify-between gap-3 flex-wrap ${
           mobileShowDetail ? "hidden lg:flex" : "flex"
@@ -766,7 +782,7 @@ function TemuanView() {
         <div
           role="tablist"
           aria-label="Kategori temuan"
-          className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#E3E8E1] shadow-[0_2px_8px_rgba(24,34,29,0.03)]"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white border border-[var(--border-subtle)] shadow-[0_2px_8px_rgba(24,34,29,0.03)] max-w-full"
         >
           {(
             [
@@ -793,7 +809,7 @@ function TemuanView() {
                   setActiveBucket(tab.key);
                   setMobileShowDetail(false);
                 }}
-                className={`h-10 px-4 rounded-full text-[13px] font-semibold transition-all cursor-pointer ${
+                className={`min-h-11 px-3 sm:px-4 rounded-full text-[13px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
                   active
                     ? "bg-[var(--bg-brand)] text-white shadow-xs"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -808,7 +824,7 @@ function TemuanView() {
 
       {/* 3. IF FILTERED ZONE IS COMPLETELY SAFE (e.g. ?zona=A) */}
       {zoneParam && zoneFiltered.length === 0 ? (
-        <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-8 sm:p-12 text-center flex flex-col items-center gap-4 shadow-[0_10px_30px_-14px_rgba(24,34,29,0.05)]">
+        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-8 sm:p-12 text-center flex flex-col items-center gap-4 shadow-[0_10px_30px_-14px_rgba(24,34,29,0.05)]">
           <div className="rounded-[22px] bg-[#EEF5EF] p-4">
             <Illustration variant="ayam-sehat" className="w-40" />
           </div>
@@ -833,7 +849,7 @@ function TemuanView() {
             }`}
           >
             {visibleList.length === 0 ? (
-              <div className="rounded-[24px] bg-white border border-[#E3E8E1] p-7 text-center flex flex-col items-center gap-3">
+              <div className="rounded-[24px] bg-white border border-[var(--border-subtle)] p-7 text-center flex flex-col items-center gap-3">
                 <Illustration variant="ayam-sehat" className="w-32" />
                 <p className="font-display font-bold text-[18px] text-[var(--text-primary)]">
                   {activeBucket === "perlu-dicek"
@@ -858,10 +874,10 @@ function TemuanView() {
                     key={item.id}
                     type="button"
                     onClick={() => handleSelectCard(item)}
-                    className={`w-full text-left rounded-[22px] p-4 border transition-all flex items-center gap-3.5 cursor-pointer focus-ring-brand ${
+                    className={`w-full text-left rounded-[22px] p-4 border transition-colors duration-200 flex items-center gap-3.5 cursor-pointer focus-ring-brand ${
                       active
                         ? "bg-white border-[var(--bg-brand)] ring-2 ring-[var(--bg-brand)]/15 shadow-[0_10px_26px_-14px_rgba(22,58,42,0.2)]"
-                        : "bg-white border-[#E3E8E1] hover:border-[var(--hijau-400)]"
+                        : "bg-white border-[var(--border-subtle)] hover:border-[var(--hijau-400)]"
                     }`}
                   >
                     <div
@@ -934,16 +950,16 @@ function TemuanView() {
           {/* RIGHT: SELECTED FINDING DETAIL (C2 / GC1) */}
           {selectedFinding && (
             <div
-              className={`rounded-[28px] bg-white border border-[#E3E8E1] p-5 sm:p-7 shadow-[0_14px_36px_-16px_rgba(24,34,29,0.06)] flex-col gap-5 ${
+              className={`rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-5 sm:p-7 shadow-[0_14px_36px_-16px_rgba(24,34,29,0.06)] flex-col gap-5 ${
                 mobileShowDetail ? "flex" : "hidden lg:flex"
               }`}
             >
-              {/* Mobile Back Bar (C2) */}
+              {/* Mobile Back Bar (C2 — 44px touch targets) */}
               <div className="flex lg:hidden items-center justify-between gap-2 pb-1 border-b border-[#EEF1EC]">
                 <button
                   type="button"
                   onClick={() => setMobileShowDetail(false)}
-                  className="h-10 pr-3 rounded-full text-[14px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-11 pr-3 rounded-full text-[14px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer focus-ring-brand"
                 >
                   <ArrowLeft className="size-4" />
                   <span>Daftar temuan</span>
@@ -952,7 +968,7 @@ function TemuanView() {
                   type="button"
                   onClick={() => setVetModalOpen(true)}
                   aria-label="Bagikan ke dokter hewan"
-                  className="size-10 rounded-full bg-[#F5F7F4] flex items-center justify-center text-[var(--text-brand)] cursor-pointer"
+                  className="size-11 rounded-full bg-[#F5F7F4] hover:bg-[#EAEFE8] flex items-center justify-center text-[var(--text-brand)] transition-colors duration-200 cursor-pointer focus-ring-brand"
                 >
                   <Share2 className="size-4" />
                 </button>
@@ -1009,7 +1025,7 @@ function TemuanView() {
                     onClick={() =>
                       updateFinding(selectedFinding.id, { validation: "benar" })
                     }
-                    className={`h-11 px-4 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`h-11 px-4 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors duration-200 cursor-pointer focus-ring-brand ${
                       selectedFinding.validation === "benar"
                         ? "bg-[var(--bg-brand)] text-white"
                         : "bg-white border border-[#D5DDD3] text-[var(--text-primary)] hover:bg-[#EEF5EF]"
@@ -1026,7 +1042,7 @@ function TemuanView() {
                         bucket: "selesai",
                       })
                     }
-                    className={`h-11 px-4 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`h-11 px-4 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors duration-200 cursor-pointer focus-ring-brand ${
                       selectedFinding.validation === "bukan"
                         ? "bg-[#18221D] text-white"
                         : "bg-white border border-[#D5DDD3] text-[var(--text-primary)] hover:bg-[#F1F3EF]"
@@ -1041,7 +1057,7 @@ function TemuanView() {
               {/* 2-Column Calm Detail Cards: Why Flagged + Field Steps */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Left: Kenapa ditandai + Playable Audio */}
-                <div className="rounded-[22px] bg-white border border-[#E3E8E1] p-5 flex flex-col justify-between gap-4">
+                <div className="rounded-[22px] bg-white border border-[var(--border-subtle)] p-5 flex flex-col justify-between gap-4">
                   <div className="flex flex-col gap-3">
                     <h3 className="font-display font-bold text-[16px] text-[var(--text-primary)]">
                       Apa yang terlihat
@@ -1069,7 +1085,7 @@ function TemuanView() {
                 </div>
 
                 {/* Right: Langkah cek di kandang */}
-                <div className="rounded-[22px] bg-white border border-[#E3E8E1] p-5 flex flex-col justify-between gap-4">
+                <div className="rounded-[22px] bg-white border border-[var(--border-subtle)] p-5 flex flex-col justify-between gap-4">
                   <div className="flex flex-col gap-3">
                     <h3 className="font-display font-bold text-[16px] text-[var(--text-primary)]">
                       Langkah cek di kandang
@@ -1091,7 +1107,7 @@ function TemuanView() {
 
                   <Link
                     href={`/lainnya?buka=kamus&topik=${selectedFinding.dictionarySlug}`}
-                    className="rounded-[14px] bg-[#FAF6F0] hover:bg-[#F3E9DB] border border-[#E8DAC5] px-3.5 py-2.5 flex items-center justify-between gap-2 text-[13px] font-semibold text-[#6E4D23] transition-colors"
+                    className="min-h-11 rounded-[14px] bg-[#FAF6F0] hover:bg-[#F3E9DB] border border-[#E8DAC5] px-3.5 py-2.5 flex items-center justify-between gap-2 text-[13px] font-semibold text-[#6E4D23] transition-colors duration-200 focus-ring-brand"
                   >
                     <span className="inline-flex items-center gap-2">
                       <BookOpen className="size-4 shrink-0" />
@@ -1153,7 +1169,7 @@ export default function TemuanPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-8 text-center text-[14px] text-[var(--text-secondary)]">
+        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-8 text-center text-[14px] text-[var(--text-secondary)]">
           Memuat temuan kandang...
         </div>
       }

@@ -41,7 +41,9 @@ export function Button({
   ...props
 }: ButtonProps) {
   const heightCls =
-    size === "Small" ? "h-9 px-3 text-[14px]" : "h-11 px-4 text-[14px]";
+    size === "Small"
+      ? "h-11 lg:h-9 px-3.5 text-[14px]"
+      : "h-11 px-4 text-[14px]";
 
   const variantCls: Record<ButtonVariant, string> = {
     Primary:
@@ -61,7 +63,7 @@ export function Button({
   return (
     <button
       disabled={isDisabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] font-semibold leading-5 transition-colors cursor-pointer select-none focus-ring-brand disabled:opacity-40 disabled:cursor-not-allowed ${heightCls} ${variantCls[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] font-semibold leading-5 transition-colors duration-200 cursor-pointer select-none focus-ring-brand disabled:opacity-40 disabled:cursor-not-allowed ${heightCls} ${variantCls[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
       {...props}
     >
       {loading ? (
@@ -217,6 +219,7 @@ export function InputField({
       </div>
       {(errorText || helperText) && (
         <p
+          role={hasError ? "alert" : undefined}
           className={`text-[12px] leading-4 font-medium ${
             hasError
               ? "text-[var(--status-bahaya-fg)]"
@@ -323,7 +326,7 @@ export function Tabs<T extends string>({
             type="button"
             aria-selected={active}
             onClick={() => onChange(opt.value)}
-            className={`h-11 px-[14px] min-w-[80px] rounded-[var(--radius-sm)] text-[14px] leading-5 font-semibold transition-all cursor-pointer focus-ring-brand ${
+            className={`h-11 px-[14px] min-w-[80px] rounded-[var(--radius-sm)] text-[14px] leading-5 font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
               active
                 ? "bg-[var(--bg-surface)] text-[var(--text-primary)] elevation-raised"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

@@ -53,10 +53,10 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
             <WifiOff className="size-4 text-[var(--accent-sekam)] shrink-0 mt-0.5" />
             <div>
               <p className="text-[12px] font-semibold text-white">
-                100% Luring
+                Tanpa Internet
               </p>
               <p className="text-[11px] leading-4 text-[var(--hijau-200)]">
-                Jalan tanpa sinyal internet
+                Tetap jalan di kandang
               </p>
             </div>
           </div>
@@ -64,10 +64,10 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
             <Volume2 className="size-4 text-[var(--accent-sekam)] shrink-0 mt-0.5" />
             <div>
               <p className="text-[12px] font-semibold text-white">
-                Audio + Visual
+                Suara & Foto
               </p>
               <p className="text-[11px] leading-4 text-[var(--hijau-200)]">
-                Sampel sunyi 5 detik
+                Cek suara 15 detik
               </p>
             </div>
           </div>

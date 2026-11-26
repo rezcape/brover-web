@@ -139,7 +139,7 @@ export default function TrenDanCuacaPage() {
           <Link
             href="/"
             aria-label="Kembali ke Beranda"
-            className="size-11 rounded-full bg-white border border-[#E3E8E1] hover:bg-[var(--bg-subtle)] inline-flex items-center justify-center text-[var(--text-primary)] focus-ring-brand"
+            className="size-11 rounded-full bg-white border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] inline-flex items-center justify-center text-[var(--text-primary)] focus-ring-brand"
           >
             <ChevronLeft className="size-5" />
           </Link>
@@ -166,18 +166,18 @@ export default function TrenDanCuacaPage() {
 
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-6 items-stretch">
-        {/* Left: biobot.farm Dark Forest Telemetry Card */}
-        <section className="rounded-[28px] bg-[#16211B] text-white p-6 sm:p-8 shadow-[0_16px_36px_-14px_rgba(18,48,31,0.35)] flex flex-col justify-between gap-6">
+        {/* Left: biobot.farm Dark Forest Telemetry Card (High-contrast barn legibility) */}
+        <section className="rounded-[var(--radius-2xl)] bg-[var(--bg-telemetry-dark)] text-white p-6 sm:p-8 shadow-[0_16px_36px_-14px_rgba(18,48,31,0.35)] flex flex-col justify-between gap-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="size-11 rounded-full bg-white/10 flex items-center justify-center text-[#B9D5C0]">
-                <Thermometer className="size-5" />
+                <Thermometer className="size-5" aria-hidden="true" />
               </div>
               <div>
                 <h2 className="font-display font-bold text-[19px] text-white">
                   Suhu di Lantai Ayam
                 </h2>
-                <p className="text-[12px] text-[#9AA59D]">
+                <p className="text-[12px] text-[#B9D5C0]">
                   Terakhir dicatat {activeBarn?.lastSyncedAt ?? "07.42"}
                 </p>
               </div>
@@ -191,11 +191,11 @@ export default function TrenDanCuacaPage() {
           <div>
             <p className="text-[46px] leading-[50px] font-bold tracking-[-1px] text-white">
               {series.heroTemp}
-              <span className="text-[22px] font-semibold text-[#B9D5C0] ml-1">
+              <span className="text-[22px] font-semibold text-[#DCEADF] ml-1">
                 °C
               </span>
             </p>
-            <p className="text-[13px] text-[#B9D5C0] mt-1">
+            <p className="text-[13px] text-[#DCEADF] mt-1">
               Suhu ideal umur hari ke-{cycleDay}: {std.minTempC}–{std.maxTempC} °C
             </p>
           </div>
@@ -222,10 +222,10 @@ export default function TrenDanCuacaPage() {
                     x2="352"
                     y2={y}
                     stroke="#FFFFFF"
-                    strokeOpacity="0.12"
+                    strokeOpacity="0.14"
                     strokeDasharray="2 4"
                   />
-                  <text x="0" y={y + 4} fill="#9AA59D" fontSize="10">
+                  <text x="0" y={y + 4} fill="#CFE2D4" fontSize="11">
                     {[34, 31, 28, 25][idx]}°
                   </text>
                 </g>
@@ -239,7 +239,7 @@ export default function TrenDanCuacaPage() {
                 strokeLinecap="round"
               />
             </svg>
-            <div className="flex items-center justify-between text-[11px] text-[#9AA59D] pl-7 pr-2 pt-1">
+            <div className="flex items-center justify-between text-[12px] text-[#CFE2D4] pl-7 pr-2 pt-1">
               {series.axes.map((ax) => (
                 <span key={ax}>{ax}</span>
               ))}
@@ -272,7 +272,7 @@ export default function TrenDanCuacaPage() {
 
         {/* Right: Fairm Pill Bar Humidity + Simple Ammonia Card */}
         <div className="flex flex-col gap-6 justify-between">
-          <section className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 sm:p-7 shadow-[0_10px_30px_-14px_rgba(24,34,29,0.05)] flex flex-col justify-between gap-5 flex-1">
+          <section className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 shadow-[0_10px_30px_-14px_rgba(24,34,29,0.05)] flex flex-col justify-between gap-5 flex-1">
             <div className="flex items-center gap-3">
               <div className="size-11 rounded-full bg-[var(--hijau-50)] text-[var(--text-brand)] flex items-center justify-center">
                 <Droplets className="size-5" />
@@ -339,7 +339,7 @@ export default function TrenDanCuacaPage() {
       </div>
 
       {/* Simple 3-Day Weather Strip */}
-      <section className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 sm:p-7 shadow-[0_10px_30px_-14px_rgba(24,34,29,0.05)] flex flex-col gap-4">
+      <section className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 shadow-[0_10px_30px_-14px_rgba(24,34,29,0.05)] flex flex-col gap-4">
         <h2 className="font-display font-bold text-[19px] text-[var(--text-primary)]">
           Prakiraan Cuaca 3 Hari
         </h2>

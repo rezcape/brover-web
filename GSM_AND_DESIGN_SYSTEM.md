@@ -31,7 +31,20 @@ Navigation in **Dashboard v2** is streamlined into **3 primary tabs** (`Beranda 
 
 ---
 
-## 3. Core Guardrails (Aligned with `PROJECT_CONCEPT_BROVER.md`)
+## 3. Refined Design System Tokens (`ui-ux-pro-max` Harmonized)
+
+Synced with [`src/app/globals.css`](./src/app/globals.css) and [`design-system/MASTER.md`](./design-system/MASTER.md):
+
+| Category | Tokens | Values & Usage |
+| :--- | :--- | :--- |
+| **Surfaces** | `--bg-page`, `--bg-canvas`, `--bg-surface`, `--bg-telemetry-dark` | `#F4F6F3` / `#F5F7F4` warm daylight canvas, `#FFFFFF` cards, `#16211B` dark telemetry card |
+| **Brand & Sekam** | `--bg-brand`, `--bg-brand-hover`, `--bg-brand-subtle`, `--accent-sekam` | `#1D4A36` Hijau Kandang, `#12301F` hover/hero, `#DCEADF` subtle sage, `#B8894F` Sekam |
+| **Borders & Focus** | `--border-subtle`, `--border-default`, `.focus-ring-brand`, `.focus-ring-on-dark` | `#E3E8E1` card border, `#D3D9D2` control border, `2px` `#1D4A36` (light) / `#FFFFFF` (dark) focus outline |
+| **Radii & Shadows** | `--radius-sm`..`--radius-2xl`, `.elevation-card`, `.elevation-hero` | `6px` inputs, `10px` buttons, `24px` comfort cards, `28px` hero/section cards, calm ambient shadows |
+
+---
+
+## 4. Core Guardrails (Aligned with `PROJECT_CONCEPT_BROVER.md`)
 
 1. **Touch Target:** Minimum `44px` height on all mobile interactive controls.
 2. **Status Triad (`Aman`, `Waspada`, `Bahaya`) + Official Strain Matrix (`Cobb 500` / `Ross 308`):** Always paired with icon + text label (never color alone). Uses official age-standard temperature/RH targets (`Terlalu Dingin / Sesuai Standar Umur / Terlalu Panas`) — **no arbitrary 0–100 health score**.

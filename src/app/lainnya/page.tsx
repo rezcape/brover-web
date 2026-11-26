@@ -167,6 +167,15 @@ function LockScreenPreviewModal({
   open: boolean;
   onClose: () => void;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
@@ -174,15 +183,19 @@ function LockScreenPreviewModal({
       role="dialog"
       aria-modal="true"
       aria-label="Contoh notifikasi HP terkunci"
+      onClick={onClose}
       className="fixed inset-0 z-50 bg-[#0E1A14]/65 backdrop-blur-xs flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-[360px] rounded-[36px] bg-gradient-to-b from-[#132A1F] via-[#1B3B2B] to-[#0F2118] border-4 border-[#2D4B3B] p-6 text-white shadow-2xl flex flex-col gap-6">
-        <div className="flex items-center justify-between text-[12px] text-white/70">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[360px] rounded-[36px] bg-gradient-to-b from-[#132A1F] via-[#1B3B2B] to-[#0F2118] border-4 border-[#2D4B3B] p-6 text-white shadow-2xl flex flex-col gap-6"
+      >
+        <div className="flex items-center justify-between text-[12px] text-white/80">
           <span>07.33</span>
           <button
             type="button"
             onClick={onClose}
-            className="px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold cursor-pointer"
+            className="min-h-11 px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-[12px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-on-dark"
           >
             Tutup
           </button>
@@ -197,11 +210,11 @@ function LockScreenPreviewModal({
           </p>
         </div>
 
-        {/* Notification Card (F3: Tap -> opens C2/Temuan) */}
+        {/* Notification Card (F3: Tap -> opens C2/Temuan; stable hover without scale shift) */}
         <Link
           href="/temuan?zona=B"
           onClick={onClose}
-          className="rounded-[22px] bg-white/95 text-[#18221D] p-4 shadow-lg flex flex-col gap-2 hover:scale-[1.01] transition-transform"
+          className="rounded-[22px] bg-white/95 hover:bg-white text-[#18221D] p-4 shadow-lg flex flex-col gap-2 transition-colors duration-200 focus-ring-on-dark"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -313,6 +326,15 @@ function LainnyaView() {
     if (activeBarn) setReportBarnId(activeBarn.id);
   }, [activeBarn]);
 
+  useEffect(() => {
+    if (!barnToDelete) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBarnToDelete(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [barnToDelete]);
+
   const navigateTab = (next: SectionTab, extraTopic?: string) => {
     if (next === "menu") {
       router.push("/lainnya");
@@ -390,14 +412,14 @@ function LainnyaView() {
           <button
             type="button"
             onClick={() => navigateTab("menu")}
-            className="h-10 pr-4 rounded-full text-[14px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-11 pr-4 rounded-full text-[14px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
           >
             <ArrowLeft className="size-4" />
             <span>Kembali ke Menu Lainnya</span>
           </button>
 
           {/* Quick horizontal switcher on desktop */}
-          <div className="hidden md:inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#E3E8E1]">
+          <div className="hidden md:inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[var(--border-subtle)]">
             {(
               [
                 { id: "kandang", label: "Kandang Saya" },
@@ -410,7 +432,7 @@ function LainnyaView() {
                 key={item.id}
                 type="button"
                 onClick={() => navigateTab(item.id)}
-                className={`h-8 px-3.5 rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
+                className={`h-9 px-3.5 rounded-full text-[12px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
                   activeTab === item.id
                     ? "bg-[var(--bg-brand)] text-white"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -483,7 +505,7 @@ function LainnyaView() {
                   key={card.title}
                   type="button"
                   onClick={card.onClick}
-                  className="group rounded-[26px] bg-white border border-[#E3E8E1] hover:border-[var(--hijau-400)] p-6 text-left shadow-[0_10px_28px_-14px_rgba(24,34,29,0.05)] flex flex-col justify-between gap-5 transition-all cursor-pointer focus-ring-brand"
+                  className="group rounded-[26px] bg-white border border-[var(--border-subtle)] hover:border-[var(--hijau-400)] p-6 text-left elevation-card flex flex-col justify-between gap-5 transition-colors duration-200 cursor-pointer focus-ring-brand"
                 >
                   <div className="flex items-center justify-between w-full">
                     <div
@@ -537,15 +559,16 @@ function LainnyaView() {
 
           {/* Inline Edit Form (D3 / GD3) */}
           {editingBarn ? (
-            <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 sm:p-8 max-w-[680px] shadow-[0_12px_32px_-16px_rgba(24,34,29,0.06)] flex flex-col gap-5">
+            <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-8 max-w-[680px] shadow-[0_12px_32px_-16px_rgba(24,34,29,0.06)] flex flex-col gap-5">
               <div className="flex items-center justify-between">
                 <h2 className="font-display font-bold text-[22px] text-[var(--text-primary)]">
                   Ubah {editingBarn.name}
                 </h2>
                 <button
                   type="button"
+                  aria-label="Tutup form ubah kandang"
                   onClick={() => setEditingBarn(null)}
-                  className="size-9 rounded-full bg-[#F5F7F4] flex items-center justify-center cursor-pointer"
+                  className="size-11 rounded-full bg-[var(--bg-canvas)] hover:bg-[var(--bg-subtle)] flex items-center justify-center transition-colors duration-200 cursor-pointer focus-ring-brand"
                 >
                   <X className="size-4" />
                 </button>
@@ -649,7 +672,7 @@ function LainnyaView() {
                     className={`rounded-[26px] bg-white border p-6 flex flex-col justify-between gap-5 shadow-[0_8px_24px_-14px_rgba(24,34,29,0.05)] ${
                       isCurrent
                         ? "border-[var(--bg-brand)] ring-2 ring-[var(--bg-brand)]/10"
-                        : "border-[#E3E8E1]"
+                        : "border-[var(--border-subtle)]"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -718,7 +741,7 @@ function LainnyaView() {
           )}
 
           {/* Optional Simple Daily Worker Note (Kept out of Beranda so Home stays calm) */}
-          <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 sm:p-7 flex flex-col gap-4">
+          <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 flex flex-col gap-4">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
                 <h2 className="font-display font-bold text-[19px] text-[var(--text-primary)]">
@@ -731,7 +754,11 @@ function LainnyaView() {
                 </p>
               </div>
               {abkSavedToast && (
-                <span className="px-3 py-1 rounded-full bg-[#E1F1E6] text-[#1F5A37] text-[12px] font-semibold">
+                <span
+                  role="status"
+                  aria-live="polite"
+                  className="px-3 py-1 rounded-full bg-[#E1F1E6] text-[#1F5A37] text-[12px] font-semibold"
+                >
                   Tersimpan otomatis
                 </span>
               )}
@@ -782,7 +809,7 @@ function LainnyaView() {
       {activeTab === "laporan" && (
         <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 items-start">
           {/* Left Controls (Hidden when printing) */}
-          <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 flex flex-col gap-5 print:hidden">
+          <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 flex flex-col gap-5 print:hidden">
             <div>
               <h1 className="font-display font-extrabold text-[26px] text-[var(--text-primary)]">
                 Laporan Siklus
@@ -803,7 +830,7 @@ function LainnyaView() {
                 id="report-barn"
                 value={reportBarn.id}
                 onChange={(e) => setReportBarnId(e.target.value)}
-                className="h-11 px-3.5 rounded-[12px] border border-[var(--border-input)] bg-white text-[14px] font-medium text-[var(--text-primary)]"
+                className="h-11 px-3.5 rounded-[12px] border border-[var(--border-input)] bg-white text-[14px] font-medium text-[var(--text-primary)] cursor-pointer focus-ring-brand"
               >
                 {barns.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -817,7 +844,7 @@ function LainnyaView() {
               <span className="text-[13px] font-semibold text-[var(--text-primary)]">
                 Periode
               </span>
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-[14px] bg-[#F5F7F4]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-[14px] bg-[var(--bg-canvas)]">
                 {(
                   [
                     { id: "ini", label: "Siklus ini" },
@@ -828,10 +855,10 @@ function LainnyaView() {
                     key={p.id}
                     type="button"
                     onClick={() => setReportPeriod(p.id)}
-                    className={`h-9 rounded-[10px] text-[13px] font-semibold cursor-pointer ${
+                    className={`min-h-11 rounded-[10px] text-[13px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
                       reportPeriod === p.id
                         ? "bg-white text-[var(--text-brand)] shadow-xs"
-                        : "text-[var(--text-secondary)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {p.label}
@@ -863,7 +890,7 @@ function LainnyaView() {
           </div>
 
           {/* Right Live Printable Sheet */}
-          <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 sm:p-9 shadow-[0_14px_36px_-18px_rgba(24,34,29,0.06)] print:border-0 print:shadow-none print:p-0 flex flex-col gap-6">
+          <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-9 shadow-[0_14px_36px_-18px_rgba(24,34,29,0.06)] print:border-0 print:shadow-none print:p-0 flex flex-col gap-6">
             <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#E6ECE4]">
               <div className="flex items-center gap-3">
                 <LogoMark size="md" />
@@ -916,7 +943,7 @@ function LainnyaView() {
 
             {/* Findings & Comfort Summary */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-[20px] border border-[#E3E8E1] p-4 flex flex-col gap-2">
+              <div className="rounded-[20px] border border-[var(--border-subtle)] p-4 flex flex-col gap-2">
                 <h3 className="font-display font-bold text-[15px] text-[var(--text-primary)]">
                   Temuan Gejala Tercatat
                 </h3>
@@ -927,7 +954,7 @@ function LainnyaView() {
                 </ul>
               </div>
 
-              <div className="rounded-[20px] border border-[#E3E8E1] p-4 flex flex-col gap-2">
+              <div className="rounded-[20px] border border-[var(--border-subtle)] p-4 flex flex-col gap-2">
                 <h3 className="font-display font-bold text-[15px] text-[var(--text-primary)]">
                   Kondisi Udara & Catatan Harian
                 </h3>
@@ -976,10 +1003,11 @@ function LainnyaView() {
                 <Search className="size-4 text-[var(--text-secondary)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
+                  aria-label="Cari gejala atau nama penyakit"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari gejala, misal: ngorok, berdarah, lesu…"
-                  className="w-full h-11 pl-10 pr-4 rounded-full bg-white border border-[#DCE3DA] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--bg-brand)]"
+                  className="w-full h-11 pl-10 pr-4 rounded-full bg-white border border-[#DCE3DA] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-2 focus:border-[var(--ring)]"
                 />
               </div>
 
@@ -990,10 +1018,10 @@ function LainnyaView() {
                       key={cat}
                       type="button"
                       onClick={() => setCategoryFilter(cat)}
-                      className={`h-9 px-4 rounded-full text-[13px] font-semibold transition-colors cursor-pointer ${
+                      className={`min-h-11 px-4 rounded-full text-[13px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
                         categoryFilter === cat
                           ? "bg-[var(--bg-brand)] text-white"
-                          : "bg-white border border-[#E3E8E1] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          : "bg-white border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {cat}
@@ -1022,10 +1050,10 @@ function LainnyaView() {
                       setSelectedSlug(g.slug);
                       setMobileShowGuideDetail(true);
                     }}
-                    className={`w-full text-left rounded-[22px] p-4 border transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                    className={`w-full text-left rounded-[22px] p-4 border transition-colors duration-200 flex items-center justify-between gap-3 cursor-pointer focus-ring-brand ${
                       selected
                         ? "bg-white border-[var(--bg-brand)] ring-2 ring-[var(--bg-brand)]/12 shadow-xs"
-                        : "bg-white border-[#E3E8E1] hover:border-[var(--hijau-400)]"
+                        : "bg-white border-[var(--border-subtle)] hover:border-[var(--hijau-400)]"
                     }`}
                   >
                     <div className="min-w-0">
@@ -1047,14 +1075,14 @@ function LainnyaView() {
 
             {/* Detail (D7 / GD7 — 3 Calm Blocks: Tanda, Langkah Cek, Kapan Hubungi Dokter) */}
             <div
-              className={`rounded-[28px] bg-white border border-[#E3E8E1] p-6 sm:p-8 shadow-[0_14px_36px_-16px_rgba(24,34,29,0.06)] flex-col gap-5 ${
+              className={`rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-8 shadow-[0_14px_36px_-16px_rgba(24,34,29,0.06)] flex-col gap-5 ${
                 mobileShowGuideDetail ? "flex" : "hidden lg:flex"
               }`}
             >
               <button
                 type="button"
                 onClick={() => setMobileShowGuideDetail(false)}
-                className="lg:hidden self-start h-9 pr-3 text-[13px] font-semibold text-[var(--text-brand)] inline-flex items-center gap-1.5 cursor-pointer"
+                className="lg:hidden self-start min-h-11 pr-3 text-[13px] font-semibold text-[var(--text-brand)] inline-flex items-center gap-1.5 cursor-pointer focus-ring-brand"
               >
                 <ArrowLeft className="size-4" />
                 <span>Semua daftar kamus</span>
@@ -1142,7 +1170,7 @@ function LainnyaView() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           {/* Left Column: Profile + Vet Contact */}
           <div className="flex flex-col gap-5">
-            <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 flex items-center justify-between gap-4">
+            <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="size-12 rounded-full bg-[#EEF5EF] text-[var(--text-brand)] flex items-center justify-center shrink-0">
                   <User className="size-5" />
@@ -1172,7 +1200,7 @@ function LainnyaView() {
             </div>
 
             {/* Saved Vet Contact (D8) */}
-            <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 flex flex-col gap-4">
+            <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 flex flex-col gap-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display font-bold text-[18px] text-[var(--text-primary)]">
@@ -1183,7 +1211,11 @@ function LainnyaView() {
                   </p>
                 </div>
                 {vetSavedToast && (
-                  <span className="px-2.5 py-1 rounded-full bg-[#E1F1E6] text-[#1F5A37] text-[11px] font-semibold">
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="px-2.5 py-1 rounded-full bg-[#E1F1E6] text-[#1F5A37] text-[11px] font-semibold"
+                  >
                     Tersimpan
                   </span>
                 )}
@@ -1227,7 +1259,7 @@ function LainnyaView() {
 
           {/* Right Column: Notification Preferences + Field System States (F1–F3) */}
           <div className="flex flex-col gap-5">
-            <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-6 flex flex-col gap-4">
+            <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 flex flex-col gap-4">
               <div className="flex items-center gap-2">
                 <Bell className="size-4 text-[var(--text-brand)]" />
                 <h2 className="font-display font-bold text-[18px] text-[var(--text-primary)]">
@@ -1270,18 +1302,23 @@ function LainnyaView() {
                       type="button"
                       role="switch"
                       aria-checked={enabled}
+                      aria-label={item.title}
                       onClick={() =>
                         updateNotificationPrefs({ [item.key]: !enabled })
                       }
-                      className={`w-12 h-7 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
-                        enabled ? "bg-[var(--bg-brand)]" : "bg-[#CBD5C8]"
-                      }`}
+                      className="min-h-11 px-1 inline-flex items-center cursor-pointer shrink-0 rounded-full focus-ring-brand"
                     >
                       <span
-                        className={`block size-5 rounded-full bg-white transition-transform ${
-                          enabled ? "translate-x-5" : "translate-x-0"
+                        className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 block ${
+                          enabled ? "bg-[var(--bg-brand)]" : "bg-[#CBD5C8]"
                         }`}
-                      />
+                      >
+                        <span
+                          className={`block size-5 rounded-full bg-white transition-transform duration-200 ${
+                            enabled ? "translate-x-5" : "translate-x-0"
+                          }`}
+                        />
+                      </span>
                     </button>
                   </div>
                 );
@@ -1289,7 +1326,7 @@ function LainnyaView() {
             </div>
 
             {/* Field Resilience / Demo Controls (Section F: F1, B2, F3) */}
-            <div className="rounded-[28px] bg-[#EEF5EF]/75 border border-[#CFE2D4] p-6 flex flex-col gap-3.5">
+            <div className="rounded-[var(--radius-2xl)] bg-[#EEF5EF]/75 border border-[#CFE2D4] p-6 flex flex-col gap-3.5">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="size-4 text-[var(--text-brand)]" />
                 <h2 className="font-display font-bold text-[17px] text-[var(--text-primary)]">
@@ -1305,10 +1342,10 @@ function LainnyaView() {
                 <button
                   type="button"
                   onClick={() => setOfflineSimulated(!offlineSimulated)}
-                  className={`h-10 px-4 rounded-full text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer border ${
+                  className={`min-h-11 px-4 rounded-full text-[13px] font-semibold inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer border focus-ring-brand ${
                     offlineSimulated
                       ? "bg-[#7A5304] text-white border-[#7A5304]"
-                      : "bg-white text-[var(--text-primary)] border-[#D5E2D7]"
+                      : "bg-white hover:bg-[#F5F7F4] text-[var(--text-primary)] border-[#D5E2D7]"
                   }`}
                 >
                   <WifiOff className="size-4" />
@@ -1322,7 +1359,7 @@ function LainnyaView() {
                 <button
                   type="button"
                   onClick={() => setLockPreviewOpen(true)}
-                  className="h-10 px-4 rounded-full bg-white border border-[#D5E2D7] text-[13px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 cursor-pointer"
+                  className="min-h-11 px-4 rounded-full bg-white hover:bg-[#F5F7F4] border border-[#D5E2D7] text-[13px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
                 >
                   <Smartphone className="size-4 text-[var(--text-brand)]" />
                   <span>Contoh Notifikasi HP</span>
@@ -1331,7 +1368,7 @@ function LainnyaView() {
                 <button
                   type="button"
                   onClick={toggleEmptyDemoState}
-                  className="h-10 px-4 rounded-full bg-white border border-[#D5E2D7] text-[13px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 cursor-pointer"
+                  className="min-h-11 px-4 rounded-full bg-white hover:bg-[#F5F7F4] border border-[#D5E2D7] text-[13px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
                 >
                   <span>
                     {activeBarn.hasSyncedData
@@ -1350,9 +1387,14 @@ function LainnyaView() {
         <div
           role="dialog"
           aria-modal="true"
+          aria-label="Konfirmasi hapus kandang"
+          onClick={() => setBarnToDelete(null)}
           className="fixed inset-0 z-50 bg-[#122019]/50 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-[420px] rounded-[28px] bg-white border border-[#E3E8E1] p-6 shadow-xl flex flex-col gap-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[420px] rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 shadow-xl flex flex-col gap-4"
+          >
             <div className="size-12 rounded-full bg-[#F8E1DE] text-[#C2352B] flex items-center justify-center">
               <Trash2 className="size-5" />
             </div>
@@ -1408,7 +1450,7 @@ export default function LainnyaPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-[28px] bg-white border border-[#E3E8E1] p-8 text-center text-[14px] text-[var(--text-secondary)]">
+        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-8 text-center text-[14px] text-[var(--text-secondary)]">
           Memuat menu...
         </div>
       }
