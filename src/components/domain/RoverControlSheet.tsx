@@ -10,14 +10,32 @@ import {
   Maximize2,
   Pause,
   Play,
+  Power,
   Radio,
   ShieldCheck,
+  Thermometer,
   TriangleAlert,
+  Wind,
   X,
 } from "lucide-react";
 import { Badge, Button } from "@/components/ui/primitives";
 import { getDemoClipForZone } from "@/lib/brover-ai";
-import { getBarnZoneTelemetry, useBroverStore } from "@/lib/store";
+import {
+  getBarnZoneTelemetry,
+  type SensorKey,
+  useBroverStore,
+} from "@/lib/store";
+
+const ROVER_SENSOR_ROWS: {
+  key: SensorKey;
+  label: string;
+  Icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { key: "fecalCamera", label: "Kamera RGB Feses 45°", Icon: Camera },
+  { key: "tempHumidity", label: "Sensor Suhu & Lembap", Icon: Thermometer },
+  { key: "ammoniaGas", label: "Sensor Gas Amonia", Icon: Wind },
+  { key: "floodLed", label: "Lampu LED 5000K", Icon: Lightbulb },
+];
 
 export function RoverControlModal({
   open,
@@ -32,6 +50,9 @@ export function RoverControlModal({
     barns,
     activeBarnId,
     findings,
+    sensors,
+    toggleSensor,
+    setAllSensors,
     offlineQueueCount,
     completeRoverSync,
     toggleSanitationStep,
@@ -41,7 +62,9 @@ export function RoverControlModal({
     barns.find((b) => b.id === activeBarnId) ?? barns[0] ?? null;
 
   const [tab, setTab] = useState<"control" | "sync" | "sanitation">(initialTab);
-  const [ledOn, setLedOn] = useState(true);
+  const ledOn = sensors.floodLed;
+  const activeSensorCount = Object.values(sensors).filter(Boolean).length;
+  const allSensorsOn = activeSensorCount === ROVER_SENSOR_ROWS.length;
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isVideoPlaying, setIsVideoPlaying] = useState(true);
   const [syncProgress, setSyncProgress] = useState(12);
@@ -314,27 +337,62 @@ export function RoverControlModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="h-11 px-3.5 rounded-[14px] bg-[var(--surface-tint)] border border-[var(--border-subtle)] flex items-center justify-between text-[13px] font-semibold text-[var(--text-primary)]">
-                <span>Kamera Lantai</span>
-                <span className="text-[var(--text-brand)]">RGB 45°</span>
+            {/* Status Sensor Rover Grid (Remote Web ON/OFF Control) */}
+            <div className="rounded-[18px] bg-[var(--surface-tint)] border border-[var(--border-subtle)] p-3.5 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-bold text-[var(--text-primary)]">
+                  Status Sensor ({activeSensorCount}/4 Nyala)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAllSensors(!allSensorsOn)}
+                  className="min-h-9 px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-brand)] inline-flex items-center gap-1 cursor-pointer focus-ring-brand"
+                >
+                  <Power className="size-3" aria-hidden="true" />
+                  <span>{allSensorsOn ? "Matikan Semua" : "Nyalakan Semua"}</span>
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setLedOn((l) => !l)}
-                aria-pressed={ledOn}
-                className={`h-11 px-3.5 rounded-[14px] border flex items-center justify-between text-[13px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
-                  ledOn
-                    ? "bg-[var(--surface-tint-sekam)] border-[var(--border-tint-sekam)] text-[var(--text-sekam-strong)]"
-                    : "bg-[var(--surface-tint)] border-[var(--border-subtle)] text-[var(--text-secondary)]"
-                }`}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Lightbulb className="size-4" aria-hidden="true" /> LED 5000K
-                </span>
-                <span>{ledOn ? "Nyala" : "Mati"}</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {ROVER_SENSOR_ROWS.map(({ key, label, Icon }) => {
+                  const isOn = sensors[key];
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="switch"
+                      aria-checked={isOn}
+                      onClick={() => toggleSensor(key)}
+                      className={`h-11 px-3 rounded-[12px] border flex items-center justify-between gap-2 text-[12px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
+                        isOn
+                          ? "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)]"
+                          : "bg-[var(--bg-surface)]/60 border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Icon
+                          className={`size-3.5 shrink-0 ${
+                            isOn
+                              ? "text-[var(--text-brand)]"
+                              : "text-[var(--text-secondary)]"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{label}</span>
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          isOn
+                            ? "bg-[var(--status-aman-bg)] text-[var(--status-aman-fg)]"
+                            : "bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {isOn ? "Nyala" : "Mati"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <Link

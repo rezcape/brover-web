@@ -8,10 +8,12 @@ import {
   Camera,
   CircleCheck,
   Droplets,
+  Lightbulb,
   MapPin,
   OctagonAlert,
   Pause,
   Play,
+  Power,
   Radio,
   RefreshCw,
   Scale,
@@ -36,6 +38,7 @@ import {
   getBarnZoneTelemetry,
   getCycleDayFromDoc,
   getStrainStandardByAge,
+  type SensorKey,
   type ZoneTelemetry,
   useBroverStore,
 } from "@/lib/store";
@@ -214,8 +217,48 @@ function ZoneVideoPreview({ zone }: { zone: ZoneTelemetry }) {
   );
 }
 
+const SENSOR_CARDS: {
+  key: SensorKey;
+  title: string;
+  roleLabel: string;
+  Icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  {
+    key: "fecalCamera",
+    title: "Kamera RGB Feses 45°",
+    roleLabel: "AI pemindai feses di sekam",
+    Icon: Camera,
+  },
+  {
+    key: "tempHumidity",
+    title: "Sensor Suhu & Lembap",
+    roleLabel: "Mikroklimat lantai & THI",
+    Icon: Thermometer,
+  },
+  {
+    key: "ammoniaGas",
+    title: "Sensor Gas Amonia",
+    roleLabel: "Indikator tren bau NH3",
+    Icon: Wind,
+  },
+  {
+    key: "floodLed",
+    title: "Lampu LED 5000K",
+    roleLabel: "Penerangan lantai saat pindai",
+    Icon: Lightbulb,
+  },
+];
+
 export default function BerandaPage() {
-  const { barns, activeBarnId, user, findings } = useBroverStore();
+  const {
+    barns,
+    activeBarnId,
+    user,
+    findings,
+    sensors,
+    toggleSensor,
+    setAllSensors,
+  } = useBroverStore();
   const activeBarn =
     barns.find((b) => b.id === activeBarnId) ?? barns[0] ?? null;
 
@@ -329,6 +372,9 @@ export default function BerandaPage() {
     setRoverModalTab(tab);
     setRoverModalOpen(true);
   };
+
+  const activeSensorCount = Object.values(sensors).filter(Boolean).length;
+  const allSensorsOn = activeSensorCount === SENSOR_CARDS.length;
 
   /* ==========================================================================
    * EMPTY STATE (Clean, Friendly, Zero Clutter)
@@ -571,36 +617,177 @@ export default function BerandaPage() {
         </Link>
       </section>
 
+      {/* 2B. STATUS SENSOR ROVER (Web-Controlled ON/OFF Panel while Rover is Powered On) */}
+      <section
+        aria-label="Status Sensor Rover"
+        className="rounded-[var(--radius-2xl)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-5 sm:p-6 elevation-card flex flex-col gap-4 animate-enter-delay-1"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="size-11 rounded-full bg-[var(--hijau-900)] text-[#6EE7B7] flex items-center justify-center shrink-0">
+              <Radio className="size-5" aria-hidden="true" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-display font-bold text-[18px] sm:text-[19px] text-[var(--text-primary)]">
+                  Status Sensor Rover
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    activeSensorCount > 0
+                      ? "bg-[var(--status-aman-bg)] text-[var(--status-aman-fg)]"
+                      : "bg-[var(--status-waspada-bg)] text-[var(--status-waspada-fg)]"
+                  }`}
+                >
+                  <span
+                    className={`size-2 rounded-full ${
+                      activeSensorCount > 0
+                        ? "bg-[var(--status-aman-solid)]"
+                        : "bg-[var(--status-waspada-solid)]"
+                    }`}
+                  />
+                  Rover Menyala · {activeSensorCount}/4 Sensor Aktif
+                </span>
+              </div>
+              <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
+                Nyalakan atau matikan modul sensor langsung dari website saat
+                Rover aktif di kandang
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setAllSensors(!allSensorsOn)}
+              className="h-11 px-4 rounded-full bg-[var(--bg-canvas)] hover:bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[13px] font-bold text-[var(--text-brand)] inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
+            >
+              <Power className="size-4" aria-hidden="true" />
+              <span>{allSensorsOn ? "Matikan Semua" : "Nyalakan Semua"}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {SENSOR_CARDS.map(({ key, title, roleLabel, Icon }) => {
+            const isOn = sensors[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                role="switch"
+                aria-checked={isOn}
+                onClick={() => toggleSensor(key)}
+                className={`min-h-[84px] rounded-[18px] border p-3.5 text-left flex flex-col justify-between gap-2.5 transition-colors duration-200 cursor-pointer focus-ring-brand ${
+                  isOn
+                    ? "bg-[var(--bg-canvas)] border-[var(--border-subtle)] hover:border-[var(--hijau-400)]"
+                    : "bg-[var(--bg-canvas)]/55 border-[var(--border-subtle)] opacity-75 hover:opacity-100"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 w-full">
+                  <div
+                    className={`size-9 rounded-full flex items-center justify-center shrink-0 ${
+                      isOn
+                        ? "bg-[var(--status-aman-bg)] text-[var(--status-aman-fg)]"
+                        : "bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                  </div>
+
+                  <div className="inline-flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                        isOn
+                          ? "bg-[var(--status-aman-bg)] text-[var(--status-aman-fg)]"
+                          : "bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      <span
+                        className={`size-1.5 rounded-full ${
+                          isOn
+                            ? "bg-[var(--status-aman-solid)]"
+                            : "bg-[var(--text-secondary)]"
+                        }`}
+                      />
+                      {isOn ? "NYALA" : "MATI"}
+                    </span>
+                    <span
+                      className={`w-10 h-5 rounded-full p-0.5 transition-colors duration-200 flex items-center ${
+                        isOn ? "bg-[var(--bg-brand)]" : "bg-[#CBD5C8]"
+                      }`}
+                    >
+                      <span
+                        className={`size-4 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                          isOn ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </span>
+                  </div>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[14px] font-bold text-[var(--text-primary)] truncate">
+                    {title}
+                  </p>
+                  <p className="text-[12px] text-[var(--text-secondary)] truncate">
+                    {roleLabel}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 3. THREE DYNAMIC BARN TELEMETRY CARDS */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-enter-delay-1">
         {(
           [
             {
               label: "Suhu Kandang",
-              value: `${summary.peakTempC.toFixed(1).replace(".", ",")} °C`,
-              hint: `${summary.overallThermalFit} · Zona ${summary.peakZoneCode}`,
-              tone: tempTone,
+              value: sensors.tempHumidity
+                ? `${summary.peakTempC.toFixed(1).replace(".", ",")} °C`
+                : "Sensor Mati",
+              hint: sensors.tempHumidity
+                ? `${summary.overallThermalFit} · Zona ${summary.peakZoneCode}`
+                : "Nyalakan Sensor Suhu & Lembap di atas",
+              tone: sensors.tempHumidity ? tempTone : ("Aman" as RiskStatus),
+              isOff: !sensors.tempHumidity,
               Icon: Thermometer,
             },
             {
               label: "Kelembapan & THI",
-              value: `${summary.avgHumidityPct} %`,
-              hint: `THI ${summary.maxThi} (${summary.thiInfo.label})`,
-              tone: summary.thiInfo.status,
+              value: sensors.tempHumidity
+                ? `${summary.avgHumidityPct} %`
+                : "Sensor Mati",
+              hint: sensors.tempHumidity
+                ? `THI ${summary.maxThi} (${summary.thiInfo.label})`
+                : "Nyalakan Sensor Suhu & Lembap di atas",
+              tone: sensors.tempHumidity
+                ? summary.thiInfo.status
+                : ("Aman" as RiskStatus),
+              isOff: !sensors.tempHumidity,
               Icon: Droplets,
             },
             {
               label: "Udara / Amonia",
-              value: summary.worstAmmoniaTrend,
-              hint: "Tren kualitatif di ketinggian ayam",
-              tone: ammoniaTone,
+              value: sensors.ammoniaGas
+                ? summary.worstAmmoniaTrend
+                : "Sensor Mati",
+              hint: sensors.ammoniaGas
+                ? "Tren kualitatif di ketinggian ayam"
+                : "Nyalakan Sensor Gas Amonia di atas",
+              tone: sensors.ammoniaGas ? ammoniaTone : ("Aman" as RiskStatus),
+              isOff: !sensors.ammoniaGas,
               Icon: Wind,
             },
           ] as const
         ).map((item) => {
           const ItemIcon = item.Icon;
-          const badgeStyle =
-            item.tone === "Bahaya"
+          const badgeStyle = item.isOff
+            ? "bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+            : item.tone === "Bahaya"
               ? "bg-[var(--status-bahaya-bg)] text-[var(--status-bahaya-fg)]"
               : item.tone === "Waspada"
                 ? "bg-[var(--status-waspada-bg)] text-[var(--status-waspada-fg)]"

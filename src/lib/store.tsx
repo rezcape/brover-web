@@ -169,6 +169,19 @@ export type NotificationPrefs = {
 export type FindingBucket = "perlu-dicek" | "dicatat" | "selesai";
 export type FindingValidation = "belum" | "akan-dicek" | "normal" | "dilaporkan";
 
+export type SensorKey =
+  | "fecalCamera"
+  | "tempHumidity"
+  | "ammoniaGas"
+  | "floodLed";
+
+export type SensorSuiteState = {
+  fecalCamera: boolean;
+  tempHumidity: boolean;
+  ammoniaGas: boolean;
+  floodLed: boolean;
+};
+
 export type FindingItem = {
   id: string;
   barnId: string;
@@ -204,6 +217,7 @@ type BroverState = {
   activeBarnId: string;
   draftBarn: DraftBarnInput;
   offlineSimulated: boolean;
+  sensors: SensorSuiteState;
   findings: FindingItem[];
   vetContact: VetContact | null;
   notificationPrefs: NotificationPrefs;
@@ -214,6 +228,8 @@ type BroverState = {
 
 type BroverContextValue = BroverState & {
   toggleTheme: () => void;
+  toggleSensor: (key: SensorKey) => void;
+  setAllSensors: (enabled: boolean) => void;
   login: (user: UserProfile) => void;
   logout: () => void;
   updateDraftBarn: (patch: Partial<DraftBarnInput>) => void;
@@ -253,6 +269,13 @@ const STORAGE_KEY = "brover_asprak_pwa_v5";
 const LEGACY_STORAGE_KEY = "brover_asprak_pwa_v4";
 const DEFAULT_EDGE_URL = "http://192.168.4.1";
 const PIO_ATTRIBUTION = "PIO Broiler Dataset · Zenodo 16686320 · CC BY 4.0";
+
+const DEFAULT_SENSORS: SensorSuiteState = {
+  fecalCamera: true,
+  tempHumidity: true,
+  ammoniaGas: true,
+  floodLed: true,
+};
 
 // Deterministic static ISO defaults for SSR/hydration parity (shifted relative to client clock only post-hydration when localStorage is empty)
 const STATIC_DEFAULT_DOC_A = "2026-11-10";
@@ -825,6 +848,7 @@ export function BroverStoreProvider({
     activeBarnId: DEFAULT_BARN.id,
     draftBarn: INITIAL_DRAFT,
     offlineSimulated: false,
+    sensors: DEFAULT_SENSORS,
     findings: DEFAULT_FINDINGS,
     vetContact: null,
     notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
@@ -871,6 +895,10 @@ export function BroverStoreProvider({
           user: parsed.user !== undefined ? parsed.user : prev.user,
           draftBarn: parsed.draftBarn ?? prev.draftBarn,
           offlineSimulated: Boolean(parsed.offlineSimulated),
+          sensors: {
+            ...DEFAULT_SENSORS,
+            ...(parsed.sensors ?? {}),
+          },
           theme: parsed.theme === "dark" ? "dark" : "light",
           findings: nextFindings,
           vetContact: parsed.vetContact ?? null,
@@ -1236,11 +1264,35 @@ export function BroverStoreProvider({
     }));
   };
 
+  const toggleSensor = (key: SensorKey) => {
+    setState((prev) => ({
+      ...prev,
+      sensors: {
+        ...prev.sensors,
+        [key]: !prev.sensors[key],
+      },
+    }));
+  };
+
+  const setAllSensors = (enabled: boolean) => {
+    setState((prev) => ({
+      ...prev,
+      sensors: {
+        fecalCamera: enabled,
+        tempHumidity: enabled,
+        ammoniaGas: enabled,
+        floodLed: enabled,
+      },
+    }));
+  };
+
   return (
     <BroverContext.Provider
       value={{
         ...state,
         toggleTheme,
+        toggleSensor,
+        setAllSensors,
         login,
         logout,
         updateDraftBarn,
