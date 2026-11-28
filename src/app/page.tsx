@@ -366,7 +366,7 @@ export default function BerandaPage() {
       {/* 4. VISUAL BARN ZONE MAP (Clean, Quiet, Interactive) */}
       <section className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-6 items-stretch animate-enter-delay-2">
         {/* Clean Barn Floorplan */}
-        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-6 sm:p-7 elevation-card flex flex-col justify-between gap-5">
+        <div className="rounded-[var(--radius-2xl)] bg-white border border-[var(--border-subtle)] p-4 sm:p-7 elevation-card flex flex-col justify-between gap-5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <h2 className="font-display font-bold text-[20px] leading-7 text-[var(--text-primary)]">
@@ -382,11 +382,11 @@ export default function BerandaPage() {
             </span>
           </div>
 
-          <div className="rounded-[22px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-4 flex flex-col gap-3">
+          <div className="rounded-[22px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-2.5 sm:p-4 flex flex-col gap-2 sm:gap-3">
             {zoneGrid.map((row, rIdx) => (
               <div
                 key={rIdx}
-                className="grid gap-3"
+                className="grid gap-2 sm:gap-3"
                 style={{
                   gridTemplateColumns: `repeat(${activeBarn.cols}, minmax(0, 1fr))`,
                 }}
@@ -415,19 +415,19 @@ export default function BerandaPage() {
                       key={zone.code}
                       type="button"
                       onClick={() => setSelectedZoneCode(zone.code)}
-                      className={`h-[88px] sm:h-[96px] rounded-[18px] border p-3.5 flex flex-col justify-between text-left transition-colors duration-200 cursor-pointer focus-ring-brand ${
+                      className={`min-w-0 overflow-hidden h-[84px] sm:h-[94px] rounded-[18px] border px-2.5 py-2.5 sm:px-3 sm:py-3 flex flex-col justify-between text-left transition-colors duration-200 cursor-pointer focus-ring-brand ${
                         style.bg
                       } ${
                         selected
-                          ? "ring-2 ring-[var(--bg-brand)] ring-offset-2 shadow-sm"
+                          ? "ring-2 ring-[var(--border-brand)] ring-offset-2 ring-offset-[var(--bg-canvas)] shadow-sm"
                           : ""
                       }`}
                     >
-                      <div className="flex items-center justify-between w-full">
-                        <span className="font-display font-bold text-[20px] leading-none">
+                      <div className="flex items-center justify-between gap-1 w-full">
+                        <span className="font-display font-bold text-[18px] sm:text-[20px] leading-none">
                           {zone.code}
                         </span>
-                        <span className="relative inline-flex items-center justify-center">
+                        <span className="relative inline-flex items-center justify-center shrink-0">
                           {zone.status === "Bahaya" && (
                             <span
                               className="absolute size-4 rounded-full bg-[#C2352B]/45 animate-pulse-ring"
@@ -435,7 +435,7 @@ export default function BerandaPage() {
                             />
                           )}
                           <ZIcon
-                            className={`relative size-4 ${
+                            className={`relative size-3.5 sm:size-4 ${
                               zone.status === "Aman"
                                 ? "text-[var(--status-aman-solid)]"
                                 : ""
@@ -443,7 +443,7 @@ export default function BerandaPage() {
                           />
                         </span>
                       </div>
-                      <span className="text-[12px] font-semibold">
+                      <span className="block w-full truncate text-[11px] sm:text-[11.5px] leading-tight font-semibold tracking-[-0.015em]">
                         {zone.status}
                       </span>
                     </button>
