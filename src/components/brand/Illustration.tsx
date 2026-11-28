@@ -3,7 +3,6 @@ import React from "react";
 export type IllustrationVariant =
   | "kandang"
   | "ayam-sehat"
-  | "ayam-lesu"
   | "notifikasi-hp"
   | "buku-kosong"
   | "rover";
@@ -23,7 +22,6 @@ export function Illustration({
 }) {
   const showSekamFloor =
     variant === "ayam-sehat" ||
-    variant === "ayam-lesu" ||
     variant === "kandang" ||
     variant === "rover";
 
@@ -76,38 +74,6 @@ export function Illustration({
             <line x1="162" y1="196" x2="182" y2="196" />
           </g>
           <circle cx="196" cy="70" r="3.5" fill="#18221D" />
-        </>
-      )}
-
-      {variant === "ayam-lesu" && (
-        <>
-          {/* Silkscreen offset fill (+9, +8) */}
-          <g transform="translate(9, 8)">
-            <path
-              d="M96 154C96 122 124 104 160 104C172 90 190 88 200 100C210 112 208 130 202 142C208 164 192 184 156 184C116 184 96 172 96 154Z"
-              fill="#DCEADF"
-            />
-          </g>
-          <g
-            stroke="#18221D"
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {/* Drooping comb */}
-            <path d="M178 92C180 84 188 84 190 90C196 86 202 90 198 96" />
-            {/* Crouched lethargic body */}
-            <path d="M96 154C96 122 124 104 160 104C172 90 190 88 200 100C210 112 208 130 202 142C208 164 192 184 156 184C116 184 96 172 96 154Z" />
-            {/* Closed sleepy eye */}
-            <path d="M186 108C189 111 194 111 197 108" />
-            {/* Open gasping beak */}
-            <path d="M208 114L222 118L207 124" />
-            {/* Wing */}
-            <path d="M122 148C136 160 158 160 172 148" />
-            {/* Acoustic rales / snoring sound waves */}
-            <path d="M232 108C237 114 237 124 232 130" />
-            <path d="M243 102C250 112 250 126 243 136" />
-          </g>
         </>
       )}
 
@@ -210,14 +176,14 @@ export function Illustration({
             <rect x="92" y="112" width="136" height="52" rx="14" />
             <path d="M192 112V82C192 78 196 74 202 74H208" />
             <rect x="208" y="64" width="30" height="20" rx="6" />
-            {/* Audio jengger bars */}
+            {/* BROVER emblem bars */}
             <line x1="120" y1="146" x2="120" y2="132" stroke="#1D4A36" />
             <line x1="132" y1="146" x2="132" y2="124" stroke="#1D4A36" />
             <line x1="144" y1="146" x2="144" y2="129" stroke="#1D4A36" />
             {/* Wheels */}
             <circle cx="122" cy="174" r="18" fill="#F4F6F3" />
             <circle cx="198" cy="174" r="18" fill="#F4F6F3" />
-            {/* Acoustic waves */}
+            {/* RGB camera field-of-view arc */}
             <path d="M248 66C253 71 253 79 248 84" />
           </g>
         </>

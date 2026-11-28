@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,7 +11,7 @@ import {
   LineChart,
   Moon,
   Plus,
-  Radio,
+  ScanEye,
   Sun,
   WifiOff,
 } from "lucide-react";
@@ -21,6 +21,7 @@ import { getCycleDayFromDoc, useBroverStore } from "@/lib/store";
 
 const DESKTOP_NAV = [
   { href: "/", label: "Beranda", Icon: House },
+  { href: "/inspeksi", label: "Inspeksi", Icon: ScanEye },
   { href: "/temuan", label: "Temuan", Icon: Camera, hasFindingsBadge: true },
   { href: "/tren", label: "Tren & Cuaca", Icon: LineChart },
   { href: "/lainnya", label: "Lainnya", Icon: LayoutGrid },
@@ -49,7 +50,7 @@ function OpeningBrandReveal({
       className="fixed inset-0 z-50 bg-gradient-to-br from-[#0F261A] via-[#163A2A] to-[#1D4A36] text-white flex flex-col items-center justify-center p-6 select-none"
     >
       <div className="w-full max-w-[300px] flex flex-col items-center text-center gap-6 animate-enter">
-        {/* Animated BROVER Jengger / Audio Bars Emblem (Figma 5:16) */}
+        {/* Animated BROVER Jengger Emblem Bars (Figma 5:16) */}
         <div className="size-20 rounded-[22px] bg-white/10 border border-white/15 shadow-xl flex flex-col items-center justify-center gap-1 p-3.5">
           <div className="flex items-end justify-center gap-1 h-[37px]">
             <span className="w-2 h-6 rounded-tl-[4px] rounded-tr-[4px] rounded-br-[4px] rounded-bl-none bg-[#6EE7B7] animate-boot-bar-1" />
@@ -88,12 +89,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setActiveBarnId,
     offlineSimulated,
     setOfflineSimulated,
+    offlineQueueCount,
     findings,
   } = useBroverStore();
 
   const [barnMenuOpen, setBarnMenuOpen] = useState(false);
   const [roverSheetOpen, setRoverSheetOpen] = useState(false);
   const [showOpeningReveal, setShowOpeningReveal] = useState(false);
+  const mobileBarnMenuRef = useRef<HTMLDivElement>(null);
+  const desktopBarnMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!barnMenuOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setBarnMenuOpen(false);
+      }
+    };
+
+    const handlePointerOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      const insideMobile = mobileBarnMenuRef.current?.contains(target) ?? false;
+      const insideDesktop =
+        desktopBarnMenuRef.current?.contains(target) ?? false;
+      if (!insideMobile && !insideDesktop) {
+        setBarnMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerOutside);
+    document.addEventListener("touchstart", handlePointerOutside);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerOutside);
+      document.removeEventListener("touchstart", handlePointerOutside);
+    };
+  }, [barnMenuOpen]);
 
   useEffect(() => {
     const triggerIntro = () => {
@@ -133,10 +168,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const activeBarn =
     barns.find((b) => b.id === activeBarnId) ?? barns[0] ?? null;
   const cycleDay = activeBarn ? getCycleDayFromDoc(activeBarn.docEntryDate) : 18;
-  const pendingFindingsCount = activeBarn?.hasSyncedData
-    ? findings.filter((f) => f.bucket === "perlu-dicek").length
-    : 0;
+  const pendingFindingsCount =
+    activeBarn && activeBarn.hasSyncedData
+      ? findings.filter(
+          (f) => f.barnId === activeBarn.id && f.bucket === "perlu-dicek"
+        ).length
+      : 0;
   const isDark = theme === "dark";
+  const isInspeksiActive = pathname.startsWith("/inspeksi");
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200">
@@ -145,7 +184,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         barnName={activeBarn?.name ?? "Kandang A"}
       />
 
-      {/* Subtle Offline Banner (Only when offline — 44px touch target on action) */}
+      {/* Subtle Offline Banner (Only when offline, 44px touch target on action) */}
       {offlineSimulated && (
         <div
           role="status"
@@ -187,38 +226,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 : "Ubah ke mode malam (gelap)"
             }
             title={isDark ? "Mode Siang" : "Mode Malam Kandang"}
-            className="size-11 rounded-full bg-[#F2F5F1] hover:bg-[var(--bg-strong)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-200 cursor-pointer focus-ring-brand"
+            className="size-11 rounded-full bg-[var(--surface-tint)] hover:bg-[var(--bg-strong)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-200 cursor-pointer focus-ring-brand"
           >
             {isDark ? (
-              <Sun className="size-4 text-[#FCD34D]" />
+              <Sun className="size-4 text-[#FCD34D]" aria-hidden="true" />
             ) : (
-              <Moon className="size-4 text-[var(--text-brand)]" />
+              <Moon className="size-4 text-[var(--text-brand)]" aria-hidden="true" />
             )}
           </button>
 
           {activeBarn && (
-            <div className="relative">
+            <div ref={mobileBarnMenuRef} className="relative">
               <button
                 type="button"
                 aria-expanded={barnMenuOpen}
-                aria-haspopup="listbox"
+                aria-haspopup="menu"
                 onClick={() => setBarnMenuOpen((o) => !o)}
-                className="h-11 pl-3.5 pr-3 rounded-full bg-[#F2F5F1] hover:bg-[var(--bg-strong)] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
+                className="h-11 pl-3.5 pr-3 rounded-full bg-[var(--surface-tint)] hover:bg-[var(--bg-strong)] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
               >
                 <span className="max-w-[104px] truncate">{activeBarn.name}</span>
-                <span className="text-[12px] font-normal text-[var(--text-secondary)]">
+                <span className="text-[12px] font-normal text-[var(--text-secondary)] whitespace-nowrap">
                   · H-{cycleDay}
                 </span>
-                <ChevronDown className="size-4 text-[var(--text-secondary)] shrink-0" />
+                <ChevronDown
+                  className="size-4 text-[var(--text-secondary)] shrink-0"
+                  aria-hidden="true"
+                />
               </button>
 
               {barnMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-[20px] bg-white border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1 animate-modal">
+                <div
+                  role="menu"
+                  aria-label="Pilih kandang"
+                  className="absolute right-0 mt-2 w-64 rounded-[20px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1 animate-modal"
+                >
                   {barns.map((b) => {
                     const selected = b.id === activeBarn.id;
                     return (
                       <button
                         key={b.id}
+                        role="menuitem"
                         type="button"
                         onClick={() => {
                           setActiveBarnId(b.id);
@@ -235,22 +282,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             {b.name}
                           </p>
                           <p className="text-[12px] text-[var(--text-secondary)] truncate">
-                            {b.birdCount.toLocaleString("id-ID")} ekor
+                            {b.birdCount.toLocaleString("id-ID")} ekor · {b.strain}
                           </p>
                         </div>
                         {selected && (
-                          <span className="size-2 rounded-full bg-[var(--status-aman-solid)]" />
+                          <span className="size-2 rounded-full bg-[var(--status-aman-solid)] shrink-0" />
                         )}
                       </button>
                     );
                   })}
                   <div className="border-t border-[var(--border-subtle)] my-1" />
                   <Link
+                    role="menuitem"
                     href="/setup/kandang"
                     onClick={() => setBarnMenuOpen(false)}
                     className="min-h-11 px-3 py-2 rounded-[12px] text-[13px] font-semibold text-[var(--text-brand)] hover:bg-[var(--bg-brand-subtle)] inline-flex items-center gap-2 transition-colors duration-200 focus-ring-brand"
                   >
-                    <Plus className="size-4" />
+                    <Plus className="size-4" aria-hidden="true" />
                     <span>Tambah kandang</span>
                   </Link>
                 </div>
@@ -261,8 +309,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Desktop Calm Floating Pill Header (>= 1024px) */}
-      <div className="hidden lg:block sticky top-4 z-30 px-8 xl:px-12">
-        <header className="max-w-[1180px] mx-auto h-[68px] px-6 rounded-full bg-white/90 backdrop-blur-md border border-[var(--border-subtle)] shadow-[0_8px_28px_-12px_rgba(24,34,29,0.08)] flex items-center justify-between gap-4">
+      <div className="hidden lg:block sticky top-4 z-30 px-6 xl:px-12">
+        <header className="max-w-[1180px] mx-auto h-[68px] px-4 xl:px-6 rounded-full bg-white/90 backdrop-blur-md border border-[var(--border-subtle)] shadow-[0_8px_28px_-12px_rgba(24,34,29,0.08)] flex items-center justify-between gap-2 xl:gap-4">
           <Link
             href="/"
             className="focus-ring-brand rounded-[var(--radius-sm)] shrink-0"
@@ -273,7 +321,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Quiet Center Navigation */}
           <nav
             aria-label="Navigasi utama"
-            className="inline-flex items-center gap-1 p-1 rounded-full bg-[#F2F5F1]"
+            className="inline-flex items-center gap-0.5 xl:gap-1 p-1 rounded-full bg-[var(--surface-tint)]"
           >
             {DESKTOP_NAV.map(({ href, label, Icon, ...rest }) => {
               const active =
@@ -287,9 +335,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`h-10 px-4 rounded-full inline-flex items-center gap-2 text-[13px] font-semibold transition-colors duration-200 focus-ring-brand ${
+                  className={`h-10 px-3 xl:px-4 rounded-full inline-flex items-center gap-1.5 xl:gap-2 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 focus-ring-brand ${
                     active
-                      ? "bg-white text-[var(--text-brand)] shadow-[0_2px_8px_rgba(24,34,29,0.06)]"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-brand)] shadow-[0_2px_8px_rgba(24,34,29,0.06)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -306,7 +354,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Right: Dark Mode Toggle + Clean Barn Switcher + Rover Button */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 xl:gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
@@ -316,41 +364,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   : "Ubah ke mode malam (gelap)"
               }
               title={isDark ? "Mode Siang" : "Mode Malam Kandang"}
-              className="size-10 rounded-full bg-[#F2F5F1] hover:bg-[var(--bg-strong)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-200 cursor-pointer focus-ring-brand"
+              className="size-10 rounded-full bg-[var(--surface-tint)] hover:bg-[var(--bg-strong)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors duration-200 cursor-pointer focus-ring-brand shrink-0"
             >
               {isDark ? (
-                <Sun className="size-4 text-[#FCD34D]" />
+                <Sun className="size-4 text-[#FCD34D]" aria-hidden="true" />
               ) : (
-                <Moon className="size-4 text-[var(--text-brand)]" />
+                <Moon className="size-4 text-[var(--text-brand)]" aria-hidden="true" />
               )}
             </button>
 
             {activeBarn && (
-              <div className="relative">
+              <div ref={desktopBarnMenuRef} className="relative">
                 <button
                   type="button"
                   aria-expanded={barnMenuOpen}
-                  aria-haspopup="listbox"
+                  aria-haspopup="menu"
                   onClick={() => setBarnMenuOpen((o) => !o)}
-                  className="h-10 pl-4 pr-3 rounded-full bg-[#F2F5F1] hover:bg-[var(--bg-strong)] inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
+                  className="h-10 pl-3.5 pr-2.5 xl:pl-4 xl:pr-3 rounded-full bg-[var(--surface-tint)] hover:bg-[var(--bg-strong)] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-200 cursor-pointer focus-ring-brand"
                 >
-                  <span>{activeBarn.name}</span>
-                  <span className="text-[12px] font-normal text-[var(--text-secondary)]">
-                    · Hari {cycleDay}
+                  <span className="max-w-[96px] xl:max-w-[148px] truncate">
+                    {activeBarn.name}
                   </span>
-                  <ChevronDown className="size-3.5 text-[var(--text-secondary)]" />
+                  <span className="text-[12px] font-normal text-[var(--text-secondary)] whitespace-nowrap">
+                    · H-{cycleDay}
+                  </span>
+                  <ChevronDown
+                    className="size-3.5 text-[var(--text-secondary)] shrink-0"
+                    aria-hidden="true"
+                  />
                 </button>
 
                 {barnMenuOpen && (
                   <div
-                    onMouseLeave={() => setBarnMenuOpen(false)}
-                    className="absolute right-0 mt-2 w-64 rounded-[20px] bg-white border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1 animate-modal"
+                    role="menu"
+                    aria-label="Pilih kandang"
+                    className="absolute right-0 mt-2 w-64 rounded-[20px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] elevation-overlay p-2 z-50 flex flex-col gap-1 animate-modal"
                   >
                     {barns.map((b) => {
                       const selected = b.id === activeBarn.id;
                       return (
                         <button
                           key={b.id}
+                          role="menuitem"
                           type="button"
                           onClick={() => {
                             setActiveBarnId(b.id);
@@ -367,22 +422,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               {b.name}
                             </p>
                             <p className="text-[12px] text-[var(--text-secondary)] truncate">
-                              {b.birdCount.toLocaleString("id-ID")} ekor
+                              {b.birdCount.toLocaleString("id-ID")} ekor · {b.strain}
                             </p>
                           </div>
                           {selected && (
-                            <span className="size-2 rounded-full bg-[var(--status-aman-solid)]" />
+                            <span className="size-2 rounded-full bg-[var(--status-aman-solid)] shrink-0" />
                           )}
                         </button>
                       );
                     })}
                     <div className="border-t border-[var(--border-subtle)] my-1" />
                     <Link
+                      role="menuitem"
                       href="/setup/kandang"
                       onClick={() => setBarnMenuOpen(false)}
                       className="min-h-11 px-3 py-2 rounded-[12px] text-[13px] font-semibold text-[var(--text-brand)] hover:bg-[var(--bg-brand-subtle)] inline-flex items-center gap-2 transition-colors duration-200 focus-ring-brand"
                     >
-                      <Plus className="size-4" />
+                      <Plus className="size-4" aria-hidden="true" />
                       <span>Tambah kandang</span>
                     </Link>
                   </div>
@@ -393,13 +449,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setRoverSheetOpen(true)}
-              className="h-10 px-4 rounded-full bg-[var(--bg-brand)] hover:bg-[var(--bg-brand-hover)] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors duration-200 cursor-pointer focus-ring-brand"
+              title={
+                offlineQueueCount > 0
+                  ? `${offlineQueueCount} data antrean offline menunggu sinkronisasi`
+                  : "Buka kontrol cepat dan sinkronisasi Rover"
+              }
+              className="h-10 px-3.5 xl:px-4 rounded-full bg-[var(--bg-brand)] hover:bg-[var(--bg-brand-hover)] text-white text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors duration-200 cursor-pointer focus-ring-brand"
             >
-              <span className="relative flex size-2" aria-hidden="true">
-                <span className="absolute inset-0 rounded-full bg-[#6EE7B7] animate-pulse-ring" />
-                <span className="relative inline-flex size-2 rounded-full bg-[#6EE7B7]" />
-              </span>
+              {offlineQueueCount > 0 ? (
+                <span className="relative flex size-2" aria-hidden="true">
+                  <span className="absolute inset-0 rounded-full bg-[#F59E0B] animate-pulse-ring" />
+                  <span className="relative inline-flex size-2 rounded-full bg-[#F59E0B]" />
+                </span>
+              ) : (
+                <span
+                  className="inline-flex size-2 rounded-full bg-[#6EE7B7]"
+                  aria-hidden="true"
+                />
+              )}
               <span>Rover</span>
+              {offlineQueueCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-[#12301F] text-[10px] leading-none font-bold">
+                  {offlineQueueCount}
+                </span>
+              )}
             </button>
           </div>
         </header>
@@ -410,7 +483,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* Mobile Bottom Bar with Fairm Center Rover Action */}
+      {/* Mobile Bottom Bar with 1-Tap Center Live FPV Inspection Action */}
       <nav
         aria-label="Navigasi bawah"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[var(--border-subtle)] h-[74px] px-2 flex items-center justify-around"
@@ -426,6 +499,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ? "text-[var(--text-brand)]"
                 : "text-[var(--text-secondary)]"
             }`}
+            aria-hidden="true"
           />
           <span
             className={`text-[11px] ${
@@ -450,9 +524,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   ? "text-[var(--text-brand)]"
                   : "text-[var(--text-secondary)]"
               }`}
+              aria-hidden="true"
             />
             {pendingFindingsCount > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 px-1.5 py-0.5 rounded-full bg-[var(--status-bahaya-solid)] text-white text-[9px] leading-none font-bold">
+              <span className="absolute -top-1.5 -right-2.5 px-1.5 py-0.5 rounded-full bg-[var(--status-bahaya-btn)] text-white text-[9px] leading-none font-bold">
                 {pendingFindingsCount}
               </span>
             )}
@@ -468,14 +543,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
         </Link>
 
-        <button
-          type="button"
-          aria-label="Buka panel Rover"
-          onClick={() => setRoverSheetOpen(true)}
-          className="size-13 -mt-4 rounded-[18px] bg-gradient-to-b from-[#4E8A68] to-[#1D4A36] hover:from-[#3F7857] hover:to-[#12301F] active:brightness-95 text-white shadow-[0_8px_18px_-4px_rgba(29,74,54,0.45)] border-2 border-[var(--bg-surface)] flex items-center justify-center cursor-pointer transition-colors duration-200 focus-ring-brand"
+        <Link
+          href="/inspeksi"
+          aria-label="Buka Inspeksi Live Rover"
+          aria-current={isInspeksiActive ? "page" : undefined}
+          className="flex flex-col items-center justify-center gap-1 flex-1 -mt-4 min-h-14 rounded-[14px] transition-colors duration-200 focus-ring-brand"
         >
-          <Radio className="size-6" />
-        </button>
+          <span
+            className={`size-12 rounded-[16px] bg-gradient-to-b from-[#4E8A68] to-[#1D4A36] hover:from-[#3F7857] hover:to-[#12301F] active:brightness-95 text-white shadow-[0_8px_18px_-4px_rgba(29,74,54,0.45)] border-2 border-[var(--bg-surface)] flex items-center justify-center transition-all duration-200 ${
+              isInspeksiActive
+                ? "ring-2 ring-[var(--border-brand)] ring-offset-2 ring-offset-[var(--bg-surface)]"
+                : ""
+            }`}
+          >
+            <ScanEye className="size-5" aria-hidden="true" />
+          </span>
+          <span
+            className={`text-[11px] leading-none ${
+              isInspeksiActive
+                ? "font-semibold text-[var(--text-brand)]"
+                : "font-medium text-[var(--text-secondary)]"
+            }`}
+          >
+            Inspeksi
+          </span>
+        </Link>
 
         <Link
           href="/tren"
@@ -488,6 +580,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ? "text-[var(--text-brand)]"
                 : "text-[var(--text-secondary)]"
             }`}
+            aria-hidden="true"
           />
           <span
             className={`text-[11px] ${
@@ -511,6 +604,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ? "text-[var(--text-brand)]"
                 : "text-[var(--text-secondary)]"
             }`}
+            aria-hidden="true"
           />
           <span
             className={`text-[11px] ${

@@ -55,7 +55,7 @@ export function Button({
     Ghost:
       "bg-transparent hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)] text-[var(--text-primary)]",
     Destructive:
-      "bg-[var(--status-bahaya-solid)] hover:bg-[var(--bg-destructive-pressed)] active:bg-[var(--bg-destructive-pressed)] text-[var(--text-on-brand)]",
+      "bg-[var(--status-bahaya-btn)] hover:bg-[var(--bg-destructive-pressed)] active:bg-[var(--bg-destructive-pressed)] text-[var(--text-on-brand)]",
   };
 
   const isDisabled = disabled || loading;
@@ -115,7 +115,7 @@ export function Badge({
  * 3. STATUS BADGE (Figma Node 8:169)
  * Strict GSM Rule: The ONLY place red-yellow-green appears.
  * ALWAYS renders Icon + Label (never color alone).
- * Risk score mapping: Aman (0–39), Waspada (40–69), Bahaya (70–100).
+ * Triage status triad: Aman, Waspada, Bahaya (no arbitrary 0-100 health score).
  * ============================================================================ */
 export type RiskStatus = "Aman" | "Waspada" | "Bahaya";
 
@@ -341,7 +341,7 @@ export function Tabs<T extends string>({
 }
 
 /* ============================================================================
- * 7. STEP PROGRESS BAR (Figma Node 32:344 / 41:601 — 3-segment bar)
+ * 7. STEP PROGRESS BAR (Figma Node 32:344 / 41:601 - 3-segment bar)
  * ============================================================================ */
 export function StepProgress({
   step,

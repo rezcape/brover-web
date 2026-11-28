@@ -2,6 +2,13 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import type { RiskStatus } from "@/components/ui/primitives";
+import {
+  type AiCaptureMeta,
+  type BoundingBox,
+  computeThi,
+  getDemoClipForZone,
+  normalizeValidHttpUrl,
+} from "@/lib/brover-ai";
 
 export type HouseType = "Open house" | "Closed house";
 export type BroilerStrain = "Cobb 500" | "Ross 308";
@@ -22,7 +29,7 @@ export type AgeStandardTarget = {
 
 /**
  * Official Cobb 500 & Ross 308 Broiler Management Guide Temperature, RH, & Weight Targets
- * (Peer-reviewed & official strain handbooks — NO arbitrary 0-100 health score).
+ * (Peer-reviewed & official strain handbooks, without arbitrary 0-100 health score).
  */
 export function getStrainStandardByAge(
   day: number,
@@ -102,12 +109,9 @@ export type ZoneTelemetry = {
   humidityPct: number;
   thi: number;
   ammoniaTrend: "Stabil" | "Cenderung naik" | "Lonjakan tinggi";
-  audioClass:
-    | "Pernapasan Normal"
-    | "Indikasi Ngorok (CRD/IB/ND)"
-    | "Suara Bising Kandang";
-  snoreSegments: string; // e.g. "2/3 segmen × 5 dtk"
+  fecalStatus: "Kandidat Berdarah" | "Feses Encer / Lembap" | "Feses Normal";
   fecalCandidates: number;
+  demoVideoSrc: string;
   note: string;
   checkedAt: string;
 };
@@ -163,7 +167,7 @@ export type NotificationPrefs = {
 };
 
 export type FindingBucket = "perlu-dicek" | "dicatat" | "selesai";
-export type FindingValidation = "belum" | "benar" | "bukan";
+export type FindingValidation = "belum" | "akan-dicek" | "normal" | "dilaporkan";
 
 export type FindingItem = {
   id: string;
@@ -178,14 +182,13 @@ export type FindingItem = {
   bucket: FindingBucket;
   validation: FindingValidation;
   photoCount: number;
-  visualKind: "feses-merah" | "ayam-lesu" | "sekam-lembap";
+  visualKind: "feses-merah" | "sekam-lembap" | "feses-hijau" | "feses-normal";
   tempC: number;
   humidityPct: number;
-  audioLabel: string;
-  hasSnoreAudio: boolean;
   steps: string[];
   dictionarySlug: string;
   dictionaryLabel: string;
+  aiMeta: AiCaptureMeta;
 };
 
 type DraftBarnInput = Omit<
@@ -204,6 +207,9 @@ type BroverState = {
   findings: FindingItem[];
   vetContact: VetContact | null;
   notificationPrefs: NotificationPrefs;
+  activeLearningCount: number;
+  offlineQueueCount: number;
+  edgeEndpointUrl: string;
 };
 
 type BroverContextValue = BroverState & {
@@ -227,20 +233,33 @@ type BroverContextValue = BroverState & {
     id: string,
     patch: Partial<Pick<FindingItem, "bucket" | "validation">>
   ) => void;
+  addFinding: (finding: FindingItem) => void;
+  setEdgeEndpointUrl: (url: string) => void;
   saveVetContact: (contact: VetContact) => void;
   updateBarn: (
     id: string,
     patch: Partial<
-      Pick<BarnProfile, "name" | "location" | "birdCount" | "docEntryDate">
+      Pick<
+        BarnProfile,
+        "name" | "location" | "birdCount" | "docEntryDate" | "strain" | "houseType"
+      >
     >
   ) => void;
   deleteBarn: (id: string) => void;
   updateNotificationPrefs: (patch: Partial<NotificationPrefs>) => void;
 };
 
-const STORAGE_KEY = "brover_asprak_pwa_v3";
+const STORAGE_KEY = "brover_asprak_pwa_v5";
+const LEGACY_STORAGE_KEY = "brover_asprak_pwa_v4";
+const DEFAULT_EDGE_URL = "http://192.168.4.1";
+const PIO_ATTRIBUTION = "PIO Broiler Dataset · Zenodo 16686320 · CC BY 4.0";
 
-function getDefaultDocDate(daysAgo = 18): string {
+// Deterministic static ISO defaults for SSR/hydration parity (shifted relative to client clock only post-hydration when localStorage is empty)
+const STATIC_DEFAULT_DOC_A = "2026-11-10";
+const STATIC_DEFAULT_DOC_B = "2026-11-17";
+const STATIC_DEFAULT_DOC_DRAFT = "2026-11-14";
+
+function getRelativeDocDate(daysAgo: number): string {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
   return d.toISOString().slice(0, 10);
@@ -253,7 +272,7 @@ const DEFAULT_BARN: BarnProfile = {
   houseType: "Closed house",
   strain: "Cobb 500",
   birdCount: 5000,
-  docEntryDate: getDefaultDocDate(18),
+  docEntryDate: STATIC_DEFAULT_DOC_A,
   rows: 2,
   cols: 4,
   deviceId: "BROVER-7F2A",
@@ -282,7 +301,7 @@ const SECOND_BARN: BarnProfile = {
   houseType: "Open house",
   strain: "Ross 308",
   birdCount: 3200,
-  docEntryDate: getDefaultDocDate(11),
+  docEntryDate: STATIC_DEFAULT_DOC_B,
   rows: 2,
   cols: 3,
   deviceId: "BROVER-4C9E",
@@ -310,7 +329,7 @@ const INITIAL_DRAFT: DraftBarnInput = {
   houseType: "Closed house",
   strain: "Cobb 500",
   birdCount: 5000,
-  docEntryDate: getDefaultDocDate(14),
+  docEntryDate: STATIC_DEFAULT_DOC_DRAFT,
   rows: 2,
   cols: 4,
   deviceId: null,
@@ -325,10 +344,10 @@ const DEFAULT_FINDINGS: FindingItem[] = [
     zone: "B",
     distanceLabel: "sekitar 12 m dari pintu",
     time: "07.31",
-    title: "Kotoran berdarah",
-    shortMeta: "3 titik berdekatan",
+    title: "Kandidat kotoran berdarah (Koksidiosis)",
+    shortMeta: "2 titik kemerahan · menit 0:03 & 0:07",
     evidenceSummary:
-      "Terlihat 3 titik kotoran kemerahan berdekatan di lantai sekam jalur tengah.",
+      "Terlihat 2 titik kotoran kemerahan berdekatan di lantai sekam jalur tengah pada kamera RGB 45° (konsisten pada 4/5 frame LED 5000K).",
     status: "Bahaya",
     bucket: "perlu-dicek",
     validation: "belum",
@@ -336,15 +355,50 @@ const DEFAULT_FINDINGS: FindingItem[] = [
     visualKind: "feses-merah",
     tempC: 31.8,
     humidityPct: 86,
-    audioLabel: "Rekaman Zona B · tidak ada ngorok di titik ini",
-    hasSnoreAudio: false,
     steps: [
-      "Cek ayam yang tampak lesu atau pucat di sekitar 2–3 meter",
-      "Perhatikan apakah ada kotoran kemerahan lain di dekatnya",
-      "Pisahkan ayam yang lemas ke petak terpisah",
+      "Periksa lantai sekam dalam radius 2 sampai 3 meter di Zona B untuk memastikan bercak kemerahan",
+      "Amati apakah ada titik kotoran berdarah baru di sekitar jalur pakan dan minum",
+      "Pisahkan ayam yang tampak lemah ke petak karantina dan koordinasikan dengan dokter hewan",
     ],
     dictionarySlug: "koksidiosis",
     dictionaryLabel: "Koksidiosis (Berak Darah)",
+    aiMeta: {
+      captureSource: "video-kandang",
+      modelName: "YOLO11-Nano INT8 · CV Feses RGB",
+      frameConsensus: "4/5 frame konsisten",
+      led5000kOn: true,
+      cameraAngleLabel: "Kamera RGB 45° Lantai",
+      imageSrc: "/captures/feses-koksidiosis.png",
+      imageAlt:
+        "Foto kamera RGB 45 derajat lantai sekam Zona B menampilkan kandidat kotoran kemerahan di bawah lampu LED 5000K",
+      videoSrc: "/videos/pio-zona-b.mp4",
+      videoTimestampSec: 3,
+      videoAttribution: PIO_ATTRIBUTION,
+      boxes: [
+        {
+          id: "b1-box-1",
+          label: "Kandidat Koksidiosis",
+          modelClass: "fecal_blood_spot",
+          confidence: 0.91,
+          xPct: 24,
+          yPct: 31,
+          wPct: 12,
+          hPct: 15,
+          severity: "Bahaya",
+        },
+        {
+          id: "b1-box-2",
+          label: "Feses Kemerahan",
+          modelClass: "fecal_blood_spot",
+          confidence: 0.87,
+          xPct: 28,
+          yPct: 70,
+          wPct: 11,
+          hPct: 14,
+          severity: "Bahaya",
+        },
+      ],
+    },
   },
   {
     id: "temuan-b2",
@@ -352,37 +406,61 @@ const DEFAULT_FINDINGS: FindingItem[] = [
     zone: "B",
     distanceLabel: "jalur tengah dekat tempat minum",
     time: "07.38",
-    title: "Ayam menyendiri & suara ngorok",
-    shortMeta: " postur menunduk + suara ngorok",
+    title: "Kandidat feses kehijauan encer (Indikasi ND / Pencernaan)",
+    shortMeta: "rona hijau gelap · menit 0:09",
     evidenceSummary:
-      "Satu ekor tampak duduk menyendiri dengan paruh sedikit terbuka, disertai suara ngorok berulang.",
+      "Terdeteksi bercak feses kehijauan encer di tepi sekam jalur tengah Zona B pada kamera RGB 45° dengan pencahayaan LED 5000K (4/5 frame konsisten).",
     status: "Bahaya",
     bucket: "perlu-dicek",
     validation: "belum",
     photoCount: 2,
-    visualKind: "ayam-lesu",
+    visualKind: "feses-hijau",
     tempC: 31.8,
     humidityPct: 86,
-    audioLabel: "Rekaman Zona B · terdengar ngorok",
-    hasSnoreAudio: true,
     steps: [
-      "Dengarkan langsung napas ayam yang duduk menyendiri di Zona B",
-      "Pastikan tirai atau aliran udara di jalur tengah tidak pengap",
-      "Pisahkan ayam yang ngorok ke petak terpisah agar mudah dipantau",
+      "Periksa langsung warna dan konsistensi feses kehijauan di lantai Zona B",
+      "Amati nafsu makan dan konsumsi air minum ayam di sekitar jalur tengah",
+      "Segera laporkan ringkasan temuan feses ke dokter hewan untuk tindak lanjut",
     ],
-    dictionarySlug: "crd",
-    dictionaryLabel: "Ngorok / Gangguan Napas (CRD)",
+    dictionarySlug: "nd",
+    dictionaryLabel: "Feses Kehijauan (Indikasi ND / Pencernaan)",
+    aiMeta: {
+      captureSource: "video-kandang",
+      modelName: "YOLO11-Nano INT8 · CV Feses RGB",
+      frameConsensus: "4/5 frame konsisten",
+      led5000kOn: true,
+      cameraAngleLabel: "Kamera RGB 45° Lantai",
+      imageSrc: "/captures/sekam-lembap.png",
+      imageAlt:
+        "Foto kamera RGB 45 derajat lantai sekam Zona B menampilkan kandidat feses kehijauan encer di tepi sekam",
+      videoSrc: "/videos/pio-zona-b.mp4",
+      videoTimestampSec: 9,
+      videoAttribution: PIO_ATTRIBUTION,
+      boxes: [
+        {
+          id: "b2-box-1",
+          label: "Kandidat Feses Kehijauan",
+          modelClass: "fecal_green_candidate",
+          confidence: 0.83,
+          xPct: 60,
+          yPct: 27,
+          wPct: 11,
+          hPct: 14,
+          severity: "Bahaya",
+        },
+      ],
+    },
   },
   {
     id: "temuan-f1",
     barnId: "kandang-a",
     zone: "F",
-    distanceLabel: "bawah jalur minum",
+    distanceLabel: "bawah jalur minum nipple",
     time: "07.36",
-    title: "Sekam lembap & kotoran agak cair",
-    shortMeta: "bawah jalur minum",
+    title: "Sekam lembap & kandidat kotoran cair",
+    shortMeta: "2 titik bawah jalur minum · menit 0:04",
     evidenceSummary:
-      "Sekam di bawah tempat minum tampak basah dan menggumpal sekitar 1 meter.",
+      "Sekam di bawah jalur nipple drinker tampak basah dan menggumpal sepanjang sekitar 1 meter, disertai kandidat feses cair di sekitarnya.",
     status: "Waspada",
     bucket: "dicatat",
     validation: "belum",
@@ -390,42 +468,101 @@ const DEFAULT_FINDINGS: FindingItem[] = [
     visualKind: "sekam-lembap",
     tempC: 29.2,
     humidityPct: 82,
-    audioLabel: "Rekaman Zona F · suara kipas & minum normal",
-    hasSnoreAudio: false,
     steps: [
-      "Periksa apakah ada tetesan air minum yang bocor di Zona F",
-      "Taburkan sekam kering baru di bagian yang basah",
-      "Aduk ringan permukaan sekam supaya tidak memicu bau amonia",
+      "Periksa apakah ada tetesan air minum yang bocor di jalur nipple Zona F",
+      "Taburkan sekam kering baru di bagian yang basah dan menggumpal",
+      "Aduk ringan permukaan sekam supaya tidak memicu lonjakan tren NH3",
     ],
     dictionarySlug: "kolibasilosis",
     dictionaryLabel: "Diare & Sekam Lembap",
+    aiMeta: {
+      captureSource: "video-kandang",
+      modelName: "YOLO11-Nano INT8 · CV Feses RGB",
+      frameConsensus: "4/5 frame konsisten",
+      led5000kOn: true,
+      cameraAngleLabel: "Kamera RGB 45° Lantai",
+      imageSrc: "/captures/sekam-lembap.png",
+      imageAlt:
+        "Foto kamera RGB 45 derajat lantai Zona F menampilkan sekam basah gelap dan menggumpal di bawah jalur minum nipple",
+      videoSrc: "/videos/pio-zona-f.mp4",
+      videoTimestampSec: 4,
+      videoAttribution: PIO_ATTRIBUTION,
+      boxes: [
+        {
+          id: "f1-box-1",
+          label: "Sekam Menggumpal Lembap",
+          modelClass: "wet_clumped_litter",
+          confidence: 0.87,
+          xPct: 18,
+          yPct: 40,
+          wPct: 14,
+          hPct: 18,
+          severity: "Waspada",
+        },
+        {
+          id: "f1-box-2",
+          label: "Kandidat Feses Cair",
+          modelClass: "fecal_watery_candidate",
+          confidence: 0.81,
+          xPct: 34,
+          yPct: 74,
+          wPct: 14,
+          hPct: 16,
+          severity: "Waspada",
+        },
+      ],
+    },
   },
   {
-    id: "temuan-c1",
-    barnId: "kandang-a",
+    id: "temuan-kb-c1",
+    barnId: "kandang-b",
     zone: "C",
-    distanceLabel: "sisi tirai tengah",
-    time: "07.40",
-    title: "Napas cepat karena agak panas",
-    shortMeta: "ayam berkumpul di tepi",
+    distanceLabel: "sisi timur dekat jalur minum",
+    time: "06.51",
+    title: "Sekam agak lembap & feses encer lokal",
+    shortMeta: "kelembapan 74% · menit 0:08",
     evidenceSummary:
-      "Beberapa ayam tampak membuka paruh karena udara sisi tengah mulai hangat.",
+      "Bercak sekam lembap lokal disertai kandidat feses encer di dekat tempat minum Zona C Kandang B.",
     status: "Waspada",
     bucket: "dicatat",
     validation: "belum",
-    photoCount: 1,
-    visualKind: "ayam-lesu",
-    tempC: 29.6,
-    humidityPct: 79,
-    audioLabel: "Rekaman Zona C · napas agak cepat",
-    hasSnoreAudio: false,
+    photoCount: 2,
+    visualKind: "sekam-lembap",
+    tempC: 30.6,
+    humidityPct: 74,
     steps: [
-      "Buka sedikit tirai samping atau tambah aliran angin di Zona C",
-      "Pastikan air minum sejuk tersedia penuh sebelum siang",
-      "Cek kembali 30 menit setelah udara mengalir",
+      "Periksa kestabilan ketinggian dan tekanan air di tempat minum Zona C",
+      "Tambahkan lapisan sekam kering tipis di bagian lantai yang lembap",
+      "Jaga bukaan tirai atas agar suhu brooding tetap 28,0 sampai 30,0 °C",
     ],
-    dictionarySlug: "crd",
-    dictionaryLabel: "Cek Pernapasan & Suhu",
+    dictionarySlug: "kolibasilosis",
+    dictionaryLabel: "Diare & Sekam Lembap",
+    aiMeta: {
+      captureSource: "video-kandang",
+      modelName: "YOLO11-Nano INT8 · CV Feses RGB",
+      frameConsensus: "4/5 frame konsisten",
+      led5000kOn: true,
+      cameraAngleLabel: "Kamera RGB 45° Lantai",
+      imageSrc: "/captures/sekam-lembap.png",
+      imageAlt:
+        "Foto kamera RGB 45 derajat lantai sekam Zona C Kandang B menampilkan bercak sekam agak lembap di bawah jalur minum",
+      videoSrc: "/videos/pio-zona-f.mp4",
+      videoTimestampSec: 8,
+      videoAttribution: PIO_ATTRIBUTION,
+      boxes: [
+        {
+          id: "kbc1-box-1",
+          label: "Feses Encer Ringan",
+          modelClass: "fecal_watery_candidate",
+          confidence: 0.8,
+          xPct: 30,
+          yPct: 48,
+          wPct: 14,
+          hPct: 16,
+          severity: "Waspada",
+        },
+      ],
+    },
   },
 ];
 
@@ -434,6 +571,240 @@ const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   cuacaPagi: true,
   waspadaInAppOnly: true,
 };
+
+const VALID_FECAL_CLASSES = new Set<BoundingBox["modelClass"]>([
+  "fecal_blood_spot",
+  "fecal_watery_candidate",
+  "fecal_green_candidate",
+  "wet_clumped_litter",
+  "fecal_normal",
+]);
+
+const VALID_VISUAL_KINDS = new Set<FindingItem["visualKind"]>([
+  "feses-merah",
+  "sekam-lembap",
+  "feses-hijau",
+  "feses-normal",
+]);
+
+const VALID_DICT_SLUGS = new Set([
+  "koksidiosis",
+  "kolibasilosis",
+  "nd",
+  "gumboro",
+]);
+
+function migrateValidation(raw: unknown): FindingValidation {
+  if (raw === "benar") return "akan-dicek";
+  if (raw === "bukan") return "normal";
+  if (
+    raw === "belum" ||
+    raw === "akan-dicek" ||
+    raw === "normal" ||
+    raw === "dilaporkan"
+  ) {
+    return raw;
+  }
+  return "belum";
+}
+
+function normalizeBoundingBoxes(rawBoxes: unknown): BoundingBox[] {
+  if (!Array.isArray(rawBoxes)) return [];
+  const valid: BoundingBox[] = [];
+  for (const b of rawBoxes) {
+    if (!b || typeof b !== "object") continue;
+    const item = b as Partial<BoundingBox>;
+    if (
+      typeof item.id !== "string" ||
+      typeof item.label !== "string" ||
+      typeof item.confidence !== "number"
+    ) {
+      continue;
+    }
+    const cls = VALID_FECAL_CLASSES.has(item.modelClass as BoundingBox["modelClass"])
+      ? (item.modelClass as BoundingBox["modelClass"])
+      : item.severity === "Bahaya"
+        ? "fecal_blood_spot"
+        : item.severity === "Waspada"
+          ? "wet_clumped_litter"
+          : "fecal_normal";
+    valid.push({
+      id: item.id,
+      label: item.label,
+      modelClass: cls,
+      confidence: item.confidence,
+      xPct: typeof item.xPct === "number" ? item.xPct : 25,
+      yPct: typeof item.yPct === "number" ? item.yPct : 30,
+      wPct: typeof item.wPct === "number" ? item.wPct : 14,
+      hPct: typeof item.hPct === "number" ? item.hPct : 16,
+      severity:
+        item.severity === "Bahaya" ||
+        item.severity === "Waspada" ||
+        item.severity === "Aman"
+          ? item.severity
+          : "Waspada",
+    });
+  }
+  return valid;
+}
+
+function hydrateFinding(
+  raw: Record<string, unknown>,
+  fromLegacyV4 = false
+): FindingItem | null {
+  if (!raw || typeof raw.id !== "string" || typeof raw.title !== "string") {
+    return null;
+  }
+
+  // During v4->v5 migration, keep only user-created RGB fecal findings via strict allowlist
+  if (fromLegacyV4) {
+    const isUserFecalCapture =
+      raw.id.startsWith("temuan-fpv-") || raw.id.startsWith("temuan-rgb-");
+    const hasFecalKind = VALID_VISUAL_KINDS.has(
+      raw.visualKind as FindingItem["visualKind"]
+    );
+    const hasValidSlug =
+      typeof raw.dictionarySlug === "string" &&
+      VALID_DICT_SLUGS.has(raw.dictionarySlug);
+    if (!isUserFecalCapture || !hasFecalKind || !hasValidSlug) {
+      return null;
+    }
+  }
+
+  const preset = DEFAULT_FINDINGS.find((d) => d.id === raw.id);
+  const visualKind: FindingItem["visualKind"] =
+    raw.visualKind === "feses-merah" ||
+    raw.visualKind === "sekam-lembap" ||
+    raw.visualKind === "feses-hijau" ||
+    raw.visualKind === "feses-normal"
+      ? raw.visualKind
+      : preset?.visualKind ?? "feses-merah";
+
+  const zone = typeof raw.zone === "string" ? raw.zone : preset?.zone ?? "B";
+  const fallbackClip = getDemoClipForZone(zone);
+
+  const rawMeta = raw.aiMeta as Partial<AiCaptureMeta> | undefined;
+  const captureSource: AiCaptureMeta["captureSource"] =
+    rawMeta?.captureSource === "video-kandang" ||
+    rawMeta?.captureSource === "kamera-perangkat" ||
+    rawMeta?.captureSource === "edge-rover"
+      ? rawMeta.captureSource
+      : "video-kandang";
+
+  const hydratedBoxes = normalizeBoundingBoxes(rawMeta?.boxes);
+
+  const aiMeta: AiCaptureMeta =
+    rawMeta && typeof rawMeta.imageSrc === "string"
+      ? {
+          captureSource,
+          modelName:
+            typeof rawMeta.modelName === "string"
+              ? rawMeta.modelName
+              : fallbackClip.modelName,
+          frameConsensus:
+            typeof rawMeta.frameConsensus === "string"
+              ? rawMeta.frameConsensus
+              : "4/5 frame konsisten",
+          led5000kOn:
+            typeof rawMeta.led5000kOn === "boolean" ? rawMeta.led5000kOn : true,
+          cameraAngleLabel:
+            typeof rawMeta.cameraAngleLabel === "string"
+              ? rawMeta.cameraAngleLabel
+              : "Kamera RGB 45° Lantai",
+          imageSrc: rawMeta.imageSrc,
+          imageAlt:
+            typeof rawMeta.imageAlt === "string"
+              ? rawMeta.imageAlt
+              : fallbackClip.imageAlt,
+          videoSrc:
+            typeof rawMeta.videoSrc === "string"
+              ? rawMeta.videoSrc
+              : captureSource === "video-kandang"
+                ? fallbackClip.videoSrc
+                : null,
+          videoTimestampSec:
+            typeof rawMeta.videoTimestampSec === "number"
+              ? rawMeta.videoTimestampSec
+              : captureSource === "video-kandang"
+                ? (fallbackClip.spots[0]?.timeSec ?? 3)
+                : null,
+          videoAttribution:
+            typeof rawMeta.videoAttribution === "string"
+              ? rawMeta.videoAttribution
+              : captureSource === "video-kandang"
+                ? fallbackClip.videoAttribution
+                : null,
+          boxes: hydratedBoxes.length > 0 ? hydratedBoxes : fallbackClip.boxes,
+        }
+      : preset?.aiMeta ?? {
+          captureSource: "video-kandang",
+          modelName: fallbackClip.modelName,
+          frameConsensus: "4/5 frame konsisten",
+          led5000kOn: true,
+          cameraAngleLabel: "Kamera RGB 45° Lantai",
+          imageSrc: fallbackClip.imageSrc,
+          imageAlt: fallbackClip.imageAlt,
+          videoSrc: fallbackClip.videoSrc,
+          videoTimestampSec: fallbackClip.spots[0]?.timeSec ?? 3,
+          videoAttribution: fallbackClip.videoAttribution,
+          boxes: fallbackClip.boxes,
+        };
+
+  return {
+    id: raw.id,
+    barnId:
+      typeof raw.barnId === "string" ? raw.barnId : preset?.barnId ?? "kandang-a",
+    zone,
+    distanceLabel:
+      typeof raw.distanceLabel === "string"
+        ? raw.distanceLabel
+        : preset?.distanceLabel ?? "jalur inspeksi RGB",
+    time: typeof raw.time === "string" ? raw.time : preset?.time ?? "07.30",
+    title: raw.title,
+    shortMeta:
+      typeof raw.shortMeta === "string"
+        ? raw.shortMeta
+        : preset?.shortMeta ?? "temuan feses RGB",
+    evidenceSummary:
+      typeof raw.evidenceSummary === "string"
+        ? raw.evidenceSummary
+        : preset?.evidenceSummary ?? fallbackClip.subtitle,
+    status:
+      raw.status === "Bahaya" ||
+      raw.status === "Waspada" ||
+      raw.status === "Aman"
+        ? raw.status
+        : preset?.status ?? "Waspada",
+    bucket:
+      raw.bucket === "perlu-dicek" ||
+      raw.bucket === "dicatat" ||
+      raw.bucket === "selesai"
+        ? raw.bucket
+        : preset?.bucket ?? "perlu-dicek",
+    validation: migrateValidation(raw.validation),
+    photoCount: typeof raw.photoCount === "number" ? raw.photoCount : 3,
+    visualKind,
+    tempC: typeof raw.tempC === "number" ? raw.tempC : fallbackClip.tempC,
+    humidityPct:
+      typeof raw.humidityPct === "number"
+        ? raw.humidityPct
+        : fallbackClip.humidityPct,
+    steps:
+      Array.isArray(raw.steps) && raw.steps.length > 0
+        ? raw.steps.filter((s): s is string => typeof s === "string")
+        : preset?.steps ?? fallbackClip.steps,
+    dictionarySlug:
+      typeof raw.dictionarySlug === "string" &&
+      VALID_DICT_SLUGS.has(raw.dictionarySlug)
+        ? raw.dictionarySlug
+        : preset?.dictionarySlug ?? fallbackClip.dictionarySlug,
+    dictionaryLabel:
+      typeof raw.dictionaryLabel === "string"
+        ? raw.dictionaryLabel
+        : preset?.dictionaryLabel ?? fallbackClip.dictionaryLabel,
+    aiMeta,
+  };
+}
 
 const BroverContext = createContext<BroverContextValue | null>(null);
 
@@ -457,28 +828,85 @@ export function BroverStoreProvider({
     findings: DEFAULT_FINDINGS,
     vetContact: null,
     notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
+    activeLearningCount: 3,
+    offlineQueueCount: 0,
+    edgeEndpointUrl: DEFAULT_EDGE_URL,
   });
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const rawV5 = window.localStorage.getItem(STORAGE_KEY);
+      const rawV4 = rawV5
+        ? null
+        : window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      const raw = rawV5 ?? rawV4;
+      const isMigratingFromV4 = !rawV5 && Boolean(rawV4);
+
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<BroverState>;
+        const rawFindings = Array.isArray(parsed.findings)
+          ? (parsed.findings as unknown as Record<string, unknown>[])
+          : [];
+
+        const hydratedFindings = rawFindings
+          .map((item) => hydrateFinding(item, isMigratingFromV4))
+          .filter((item): item is FindingItem => item !== null);
+
+        const nextFindings = isMigratingFromV4
+          ? [...hydratedFindings, ...DEFAULT_FINDINGS]
+          : hydratedFindings.length > 0
+            ? hydratedFindings
+            : DEFAULT_FINDINGS;
+
         setState((prev) => ({
           ...prev,
-          ...parsed,
+          barns:
+            Array.isArray(parsed.barns) && parsed.barns.length > 0
+              ? parsed.barns
+              : prev.barns,
+          activeBarnId:
+            typeof parsed.activeBarnId === "string"
+              ? parsed.activeBarnId
+              : prev.activeBarnId,
+          user: parsed.user !== undefined ? parsed.user : prev.user,
+          draftBarn: parsed.draftBarn ?? prev.draftBarn,
+          offlineSimulated: Boolean(parsed.offlineSimulated),
           theme: parsed.theme === "dark" ? "dark" : "light",
-          findings:
-            parsed.findings && parsed.findings.length > 0
-              ? parsed.findings
-              : DEFAULT_FINDINGS,
+          findings: nextFindings,
           vetContact: parsed.vetContact ?? null,
           notificationPrefs:
             parsed.notificationPrefs ?? DEFAULT_NOTIFICATION_PREFS,
+          activeLearningCount:
+            typeof parsed.activeLearningCount === "number"
+              ? parsed.activeLearningCount
+              : prev.activeLearningCount,
+          offlineQueueCount:
+            typeof parsed.offlineQueueCount === "number"
+              ? parsed.offlineQueueCount
+              : prev.offlineQueueCount,
+          edgeEndpointUrl:
+            typeof parsed.edgeEndpointUrl === "string"
+              ? normalizeValidHttpUrl(parsed.edgeEndpointUrl) ?? DEFAULT_EDGE_URL
+              : DEFAULT_EDGE_URL,
           hydrated: true,
         }));
       } else {
-        setState((prev) => ({ ...prev, hydrated: true }));
+        // Fresh client session: shift demo barn entry dates relative to today cleanly post-hydration
+        const relA = getRelativeDocDate(18);
+        const relB = getRelativeDocDate(11);
+        const relDraft = getRelativeDocDate(14);
+        setState((prev) => ({
+          ...prev,
+          barns: prev.barns.map((b) =>
+            b.id === DEFAULT_BARN.id
+              ? { ...b, docEntryDate: relA }
+              : b.id === SECOND_BARN.id
+                ? { ...b, docEntryDate: relB }
+                : b
+          ),
+          draftBarn: { ...prev.draftBarn, docEntryDate: relDraft },
+          hydrated: true,
+        }));
       }
     } catch {
       setState((prev) => ({ ...prev, hydrated: true }));
@@ -493,12 +921,40 @@ export function BroverStoreProvider({
 
   useEffect(() => {
     if (!state.hydrated) return;
+    const { hydrated: _h, ...serializable } = state;
+    void _h;
     try {
-      const { hydrated: _h, ...serializable } = state;
-      void _h;
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+      try {
+        window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+      } catch {
+        // Ignore cleanup failure
+      }
     } catch {
-      // Ignore storage quota errors
+      // Evict legacy v4 payload first to free quota before saving lightweight fallback
+      try {
+        window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+      } catch {
+        // Ignore cleanup failure
+      }
+      // QuotaExceededError fallback: trim large base64 data:image snapshots so core state always persists
+      const lightweight = {
+        ...serializable,
+        findings: serializable.findings.map((f) => ({
+          ...f,
+          aiMeta: {
+            ...f.aiMeta,
+            imageSrc: f.aiMeta.imageSrc.startsWith("data:")
+              ? "/captures/feses-normal-sekam.png"
+              : f.aiMeta.imageSrc,
+          },
+        })),
+      };
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweight));
+      } catch {
+        // Storage disabled in private mode
+      }
     }
   }, [state]);
 
@@ -578,6 +1034,7 @@ export function BroverStoreProvider({
     const mm = String(now.getMinutes()).padStart(2, "0");
     setState((prev) => ({
       ...prev,
+      offlineQueueCount: 0,
       barns: prev.barns.map((b) =>
         b.id === prev.activeBarnId
           ? {
@@ -652,18 +1109,83 @@ export function BroverStoreProvider({
   };
 
   const setOfflineSimulated = (offline: boolean) => {
-    setState((prev) => ({ ...prev, offlineSimulated: offline }));
+    setState((prev) => ({
+      ...prev,
+      offlineSimulated: offline,
+      offlineQueueCount: offline ? prev.offlineQueueCount : 0,
+    }));
   };
 
   const updateFinding = (
     id: string,
     patch: Partial<Pick<FindingItem, "bucket" | "validation">>
   ) => {
+    setState((prev) => {
+      let incrementActiveLearning = false;
+      const nextFindings = prev.findings.map((f) => {
+        if (f.id !== id) return f;
+        const nextValidation = patch.validation ?? f.validation;
+        if (patch.validation === "normal" && f.validation !== "normal") {
+          incrementActiveLearning = true;
+        }
+        const syncedBucket: FindingBucket =
+          patch.bucket ??
+          (patch.validation === "normal" ? "selesai" : f.bucket);
+
+        return {
+          ...f,
+          ...patch,
+          validation: nextValidation,
+          bucket: syncedBucket,
+        };
+      });
+
+      return {
+        ...prev,
+        findings: nextFindings,
+        activeLearningCount: incrementActiveLearning
+          ? prev.activeLearningCount + 1
+          : prev.activeLearningCount,
+      };
+    });
+  };
+
+  const addFinding = (finding: FindingItem) => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const syncedTime = `${hh}.${mm}`;
+
     setState((prev) => ({
       ...prev,
-      findings: prev.findings.map((f) =>
-        f.id === id ? { ...f, ...patch } : f
+      findings: [finding, ...prev.findings],
+      barns: prev.barns.map((b) =>
+        b.id === finding.barnId
+          ? {
+              ...b,
+              hasSyncedData: true,
+              lastSyncedAt: syncedTime,
+              sampledPoints: Math.max(1, b.sampledPoints),
+            }
+          : b
       ),
+      offlineQueueCount: prev.offlineSimulated
+        ? prev.offlineQueueCount + 1
+        : prev.offlineQueueCount,
+    }));
+  };
+
+  const setEdgeEndpointUrl = (url: string) => {
+    const trimmed = url.trim();
+    if (!trimmed) {
+      setState((prev) => ({ ...prev, edgeEndpointUrl: DEFAULT_EDGE_URL }));
+      return;
+    }
+    const valid = normalizeValidHttpUrl(trimmed);
+    if (!valid) return;
+    setState((prev) => ({
+      ...prev,
+      edgeEndpointUrl: valid,
     }));
   };
 
@@ -674,7 +1196,10 @@ export function BroverStoreProvider({
   const updateBarn = (
     id: string,
     patch: Partial<
-      Pick<BarnProfile, "name" | "location" | "birdCount" | "docEntryDate">
+      Pick<
+        BarnProfile,
+        "name" | "location" | "birdCount" | "docEntryDate" | "strain" | "houseType"
+      >
     >
   ) => {
     setState((prev) => ({
@@ -728,6 +1253,8 @@ export function BroverStoreProvider({
         setActiveBarnId,
         setOfflineSimulated,
         updateFinding,
+        addFinding,
+        setEdgeEndpointUrl,
         saveVetContact,
         updateBarn,
         deleteBarn,
@@ -770,33 +1297,31 @@ export function generateZoneLabels(rows: number, cols: number): string[][] {
   return grid;
 }
 
-type RawZonePreset = Omit<ZoneTelemetry, "code" | "thermalFit">;
+type RawZonePreset = Omit<ZoneTelemetry, "code" | "thermalFit" | "thi">;
 
-const PRESET_ZONE_DATA: Record<string, RawZonePreset> = {
+const PRESET_ZONE_DATA_KANDANG_A: Record<string, RawZonePreset> = {
   A: {
     laneLabel: "Jalur 1 · dekat pintu barat",
     status: "Aman",
     tempC: 27.1,
     humidityPct: 64,
-    thi: 75,
     ammoniaTrend: "Stabil",
-    audioClass: "Pernapasan Normal",
-    snoreSegments: "0/3 segmen × 5 dtk",
+    fecalStatus: "Feses Normal",
     fecalCandidates: 0,
-    note: "Suhu & kelembapan sesuai standar umur, sebaran ayam merata.",
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Sekam kering merata, feses padat normal, serta suhu dan kelembapan sesuai standar umur.",
     checkedAt: "07.31",
   },
   B: {
-    laneLabel: "Jalur 2 · ±12 m dari pintu",
+    laneLabel: "Jalur 2 · sekitar 12 m dari pintu",
     status: "Bahaya",
     tempC: 31.8,
     humidityPct: 86,
-    thi: 84,
     ammoniaTrend: "Lonjakan tinggi",
-    audioClass: "Indikasi Ngorok (CRD/IB/ND)",
-    snoreSegments: "3/3 segmen × 5 dtk",
+    fecalStatus: "Kandidat Berdarah",
     fecalCandidates: 3,
-    note: "Kandidat feses berdarah (3 titik) & indikasi ngorok konsisten di rekaman 15 detik.",
+    demoVideoSrc: "/videos/pio-zona-b.mp4",
+    note: "Terdeteksi 3 titik kandidat feses abnormal (2 kemerahan dan 1 kehijauan) pada pantauan kamera RGB 45°.",
     checkedAt: "07.38",
   },
   C: {
@@ -804,12 +1329,11 @@ const PRESET_ZONE_DATA: Record<string, RawZonePreset> = {
     status: "Waspada",
     tempC: 29.6,
     humidityPct: 79,
-    thi: 80,
     ammoniaTrend: "Cenderung naik",
-    audioClass: "Indikasi Ngorok (CRD/IB/ND)",
-    snoreSegments: "1/3 segmen × 5 dtk",
-    fecalCandidates: 0,
-    note: "Di atas rentang suhu standar umur & kelembapan sekam meningkat.",
+    fecalStatus: "Feses Encer / Lembap",
+    fecalCandidates: 1,
+    demoVideoSrc: "/videos/pio-zona-f.mp4",
+    note: "1 kandidat feses encer ringan di sisi tirai tengah saat suhu mulai di atas rentang standar umur.",
     checkedAt: "07.40",
   },
   D: {
@@ -817,12 +1341,11 @@ const PRESET_ZONE_DATA: Record<string, RawZonePreset> = {
     status: "Aman",
     tempC: 27.4,
     humidityPct: 66,
-    thi: 76,
     ammoniaTrend: "Stabil",
-    audioClass: "Pernapasan Normal",
-    snoreSegments: "0/3 segmen × 5 dtk",
+    fecalStatus: "Feses Normal",
     fecalCandidates: 0,
-    note: "Aliran ventilasi lancar, postur ayam aktif.",
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Sekam kering dan feses padat normal, aliran ventilasi ujung timur lancar.",
     checkedAt: "07.42",
   },
   E: {
@@ -830,12 +1353,11 @@ const PRESET_ZONE_DATA: Record<string, RawZonePreset> = {
     status: "Aman",
     tempC: 26.9,
     humidityPct: 63,
-    thi: 75,
     ammoniaTrend: "Stabil",
-    audioClass: "Pernapasan Normal",
-    snoreSegments: "0/3 segmen × 5 dtk",
+    fecalStatus: "Feses Normal",
     fecalCandidates: 0,
-    note: "Aktivitas makan dan minum normal.",
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Permukaan sekam kering merata tanpa kandidat feses abnormal.",
     checkedAt: "07.33",
   },
   F: {
@@ -843,12 +1365,11 @@ const PRESET_ZONE_DATA: Record<string, RawZonePreset> = {
     status: "Waspada",
     tempC: 29.2,
     humidityPct: 82,
-    thi: 80,
     ammoniaTrend: "Cenderung naik",
-    audioClass: "Suara Bising Kandang",
-    snoreSegments: "Bising kipas (0 ngorok)",
-    fecalCandidates: 1,
-    note: "Sekam lembap di bawah jalur nipple drinker & 1 kandidat feses cair.",
+    fecalStatus: "Feses Encer / Lembap",
+    fecalCandidates: 2,
+    demoVideoSrc: "/videos/pio-zona-f.mp4",
+    note: "Sekam menggumpal lembap di bawah jalur nipple drinker disertai 2 titik kandidat feses cair.",
     checkedAt: "07.36",
   },
   G: {
@@ -856,12 +1377,11 @@ const PRESET_ZONE_DATA: Record<string, RawZonePreset> = {
     status: "Aman",
     tempC: 27.3,
     humidityPct: 65,
-    thi: 76,
     ammoniaTrend: "Stabil",
-    audioClass: "Pernapasan Normal",
-    snoreSegments: "0/3 segmen × 5 dtk",
+    fecalStatus: "Feses Normal",
     fecalCandidates: 0,
-    note: "Tidak ditemukan gejala fisik maupun feses abnormal.",
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Lantai sekam kering stabil, tidak ditemukan kandidat feses abnormal.",
     checkedAt: "07.39",
   },
   H: {
@@ -869,13 +1389,91 @@ const PRESET_ZONE_DATA: Record<string, RawZonePreset> = {
     status: "Aman",
     tempC: 27.6,
     humidityPct: 67,
-    thi: 77,
     ammoniaTrend: "Stabil",
-    audioClass: "Pernapasan Normal",
-    snoreSegments: "0/3 segmen × 5 dtk",
+    fecalStatus: "Feses Normal",
     fecalCandidates: 0,
-    note: "Suhu sesuai target pemeliharaan.",
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Feses padat normal dan suhu sesuai target pemeliharaan.",
     checkedAt: "07.41",
+  },
+};
+
+/**
+ * Distinct telemetry profile for Kandang B (Lembah) - Day 11 Ross 308 Open House
+ * Mostly Aman within brooding target (28.0-30.0 °C) with 1 Waspada zone at C.
+ */
+const PRESET_ZONE_DATA_KANDANG_B: Record<string, RawZonePreset> = {
+  A: {
+    laneLabel: "Jalur 1 · area brooding barat",
+    status: "Aman",
+    tempC: 28.6,
+    humidityPct: 61,
+    ammoniaTrend: "Stabil",
+    fecalStatus: "Feses Normal",
+    fecalCandidates: 0,
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Suhu brooding Ross 308 ideal, sekam kering dan feses padat normal.",
+    checkedAt: "06.48",
+  },
+  B: {
+    laneLabel: "Jalur 2 · tengah kandang",
+    status: "Aman",
+    tempC: 29.1,
+    humidityPct: 62,
+    ammoniaTrend: "Stabil",
+    fecalStatus: "Feses Normal",
+    fecalCandidates: 0,
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Sekam kering gembur, tidak ada kandidat feses abnormal.",
+    checkedAt: "06.50",
+  },
+  C: {
+    laneLabel: "Jalur 3 · sisi timur dekat minum",
+    status: "Waspada",
+    tempC: 30.6,
+    humidityPct: 74,
+    ammoniaTrend: "Cenderung naik",
+    fecalStatus: "Feses Encer / Lembap",
+    fecalCandidates: 1,
+    demoVideoSrc: "/videos/pio-zona-f.mp4",
+    note: "Sekam agak lembap disertai 1 kandidat feses encer lokal di dekat tempat minum.",
+    checkedAt: "06.51",
+  },
+  D: {
+    laneLabel: "Jalur 1 balik · sisi selatan",
+    status: "Aman",
+    tempC: 28.4,
+    humidityPct: 60,
+    ammoniaTrend: "Stabil",
+    fecalStatus: "Feses Normal",
+    fecalCandidates: 0,
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Ventilasi alami sejuk, lantai sekam kering dan feses normal.",
+    checkedAt: "06.52",
+  },
+  E: {
+    laneLabel: "Jalur 2 balik · tengah lembah",
+    status: "Aman",
+    tempC: 28.9,
+    humidityPct: 63,
+    ammoniaTrend: "Stabil",
+    fecalStatus: "Feses Normal",
+    fecalCandidates: 0,
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Kondisi sekam stabil kering tanpa bercak feses abnormal.",
+    checkedAt: "06.54",
+  },
+  F: {
+    laneLabel: "Jalur 3 balik · dekat pintu keluar",
+    status: "Aman",
+    tempC: 29.2,
+    humidityPct: 64,
+    ammoniaTrend: "Stabil",
+    fecalStatus: "Feses Normal",
+    fecalCandidates: 0,
+    demoVideoSrc: "/videos/kandang-zona-a.mp4",
+    note: "Suhu, kelembapan, dan kondisi feses stabil sesuai standar brooding akhir.",
+    checkedAt: "06.55",
   },
 };
 
@@ -883,33 +1481,41 @@ export function getBarnZoneTelemetry(barn: BarnProfile): ZoneTelemetry[][] {
   const day = getCycleDayFromDoc(barn.docEntryDate);
   const target = getStrainStandardByAge(day, barn.strain);
   const labels = generateZoneLabels(barn.rows, barn.cols);
+  const isKandangB = barn.id === "kandang-b";
+  const presetMap = isKandangB
+    ? PRESET_ZONE_DATA_KANDANG_B
+    : barn.id === "kandang-a"
+      ? PRESET_ZONE_DATA_KANDANG_A
+      : null;
 
-  return labels.map((row) =>
-    row.map((code) => {
-      const preset = PRESET_ZONE_DATA[code];
+  return labels.map((row, rowIdx) =>
+    row.map((code, colIdx) => {
+      const preset = presetMap?.[code];
       if (preset) {
         return {
           code,
           ...preset,
+          thi: computeThi(preset.tempC, preset.humidityPct),
           thermalFit: evaluateThermalFit(preset.tempC, target),
         };
       }
-      const fallbackTemp = Number(
-        ((target.minTempC + target.maxTempC) / 2).toFixed(1)
-      );
+      const midTemp = (target.minTempC + target.maxTempC) / 2;
+      const offset = (((rowIdx * 3 + colIdx) % 3) - 1) * 0.3;
+      const fallbackTemp = Number((midTemp + offset).toFixed(1));
+      const fallbackRh = Math.round((target.minRhPct + target.maxRhPct) / 2);
       return {
         code,
         laneLabel: `Petak zona ${code}`,
         status: "Aman",
         thermalFit: evaluateThermalFit(fallbackTemp, target),
         tempC: fallbackTemp,
-        humidityPct: 65,
-        thi: 76,
+        humidityPct: fallbackRh,
+        thi: computeThi(fallbackTemp, fallbackRh),
         ammoniaTrend: "Stabil",
-        audioClass: "Pernapasan Normal",
-        snoreSegments: "0/3 segmen × 5 dtk",
+        fecalStatus: "Feses Normal",
         fecalCandidates: 0,
-        note: "Sesuai standar umur pemeliharaan.",
+        demoVideoSrc: "/videos/kandang-zona-a.mp4",
+        note: "Sekam kering dan feses normal sesuai standar umur pemeliharaan.",
         checkedAt: barn.lastSyncedAt ?? "07.42",
       };
     })

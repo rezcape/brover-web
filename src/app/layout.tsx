@@ -4,9 +4,9 @@ import { BroverStoreProvider } from "@/lib/store";
 import { AppShell } from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
-  title: "BROVER — Deteksi Dini Kesehatan Ayam Broiler",
+  title: "BROVER - Deteksi Dini Kesehatan Ayam Broiler",
   description:
-    "Aplikasi pemantauan kesehatan ayam broiler, deteksi suara ngorok & feses abnormal, serta mikroklimat kandang berbasis Hybrid Edge-Cloud.",
+    "Aplikasi skrining anomali feses ayam broiler berbasis kamera RGB dan pemantauan mikroklimat kandang untuk peternak rakyat.",
 };
 
 export const viewport: Viewport = {

@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ShieldCheck, Volume2, WifiOff } from "lucide-react";
+import { Camera, ShieldCheck, WifiOff } from "lucide-react";
 import { LogoHorizontal } from "@/components/brand/Logo";
 import { Illustration, OrganicContourArt } from "@/components/brand/Illustration";
 
@@ -40,9 +40,9 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
               panen tenang.
             </h2>
             <p className="text-[16px] leading-6 text-[var(--hijau-100)]/90 max-w-[440px]">
-              Mendengar gejala ngorok lebih awal, memeriksa kondisi sekam per
-              zona, dan menyiapkan bukti rapi untuk dokter hewan—langsung dari
-              tangan peternak sendiri.
+              Memantau kondisi feses dan sekam tiap zona lewat kamera RGB,
+              lengkap dengan pemantauan suhu kandang dan bukti rapi untuk dokter
+              hewan.
             </p>
           </div>
         </div>
@@ -61,13 +61,13 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="flex items-start gap-2.5">
-            <Volume2 className="size-4 text-[var(--accent-sekam)] shrink-0 mt-0.5" />
+            <Camera className="size-4 text-[var(--accent-sekam)] shrink-0 mt-0.5" />
             <div>
               <p className="text-[12px] font-semibold text-white">
-                Suara & Foto
+                Kamera RGB
               </p>
               <p className="text-[11px] leading-4 text-[var(--hijau-200)]">
-                Cek suara 15 detik
+                Cek feses 5 frame
               </p>
             </div>
           </div>

@@ -10,7 +10,16 @@ import {
   InputField,
   StepProgress,
 } from "@/components/ui/primitives";
-import { getCycleDayFromDoc, useBroverStore } from "@/lib/store";
+import {
+  type BroilerStrain,
+  type HouseType,
+  getCycleDayFromDoc,
+  getStrainStandardByAge,
+  useBroverStore,
+} from "@/lib/store";
+
+const STRAIN_OPTIONS: BroilerStrain[] = ["Cobb 500", "Ross 308"];
+const HOUSE_TYPE_OPTIONS: HouseType[] = ["Closed house", "Open house"];
 
 export default function SetupKandangPage() {
   const router = useRouter();
@@ -23,6 +32,7 @@ export default function SetupKandangPage() {
   }>({});
 
   const cycleDay = getCycleDayFromDoc(draftBarn.docEntryDate);
+  const ageStandard = getStrainStandardByAge(cycleDay, draftBarn.strain);
 
   const handleNext = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -108,25 +118,98 @@ export default function SetupKandangPage() {
           />
         </div>
 
+        {/* Bibit Ayam (Strain) & Tipe Kandang Segmented Selectors (44px touch targets) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[14px] leading-5 font-semibold text-[var(--text-primary)]">
+              Bibit ayam (Strain)
+            </span>
+            <div
+              role="group"
+              aria-label="Pilih bibit ayam strain"
+              className="grid grid-cols-2 gap-1.5 p-1 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]"
+            >
+              {STRAIN_OPTIONS.map((strain) => {
+                const active = draftBarn.strain === strain;
+                return (
+                  <button
+                    key={strain}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => updateDraftBarn({ strain })}
+                    className={`min-h-11 px-3 rounded-[9px] text-[14px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
+                      active
+                        ? "bg-[var(--bg-brand)] text-[var(--text-on-brand)] shadow-xs"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {strain}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[14px] leading-5 font-semibold text-[var(--text-primary)]">
+              Tipe kandang
+            </span>
+            <div
+              role="group"
+              aria-label="Pilih tipe kandang"
+              className="grid grid-cols-2 gap-1.5 p-1 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]"
+            >
+              {HOUSE_TYPE_OPTIONS.map((houseType) => {
+                const active = draftBarn.houseType === houseType;
+                return (
+                  <button
+                    key={houseType}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => updateDraftBarn({ houseType })}
+                    className={`min-h-11 px-3 rounded-[9px] text-[14px] font-semibold transition-colors duration-200 cursor-pointer focus-ring-brand ${
+                      active
+                        ? "bg-[var(--bg-brand)] text-[var(--text-on-brand)] shadow-xs"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {houseType}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <p className="text-[12px] leading-5 text-[var(--text-secondary)] -mt-1">
+          Standar suhu umur, fase pakan, dan target bobot ayam disesuaikan
+          otomatis mengikuti bibit (strain) yang dipilih.
+        </p>
+
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <label
               htmlFor="doc-date"
               className="text-[14px] leading-5 font-semibold text-[var(--text-primary)]"
             >
               Tanggal ayam masuk (DOC)
             </label>
-            <Badge variant="Sekam">Hari ke-{cycleDay}</Badge>
+            <Badge variant="Sekam">
+              Hari ke-{cycleDay} · {draftBarn.strain}
+            </Badge>
           </div>
           <input
             id="doc-date"
             type="date"
             value={draftBarn.docEntryDate}
             onChange={(e) => updateDraftBarn({ docEntryDate: e.target.value })}
-            className="w-full h-12 px-3 rounded-[var(--radius-sm)] bg-white border border-[var(--border-input)] focus:border-2 focus:border-[var(--ring)] focus:outline-none text-[16px] text-[var(--text-primary)]"
+            className="w-full h-12 px-3 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-input)] focus:border-2 focus:border-[var(--ring)] focus:outline-none text-[16px] text-[var(--text-primary)]"
           />
           <p className="text-[12px] text-[var(--text-secondary)]">
-            Batas suhu nyaman disesuaikan otomatis mengikuti umur ayam.
+            Patokan {draftBarn.strain} hari ke-{cycleDay}: suhu{" "}
+            {ageStandard.minTempC.toFixed(1).replace(".", ",")} sampai{" "}
+            {ageStandard.maxTempC.toFixed(1).replace(".", ",")} °C · pakan{" "}
+            {ageStandard.feedType} · target bobot {ageStandard.targetWeightG} g.
           </p>
         </div>
 

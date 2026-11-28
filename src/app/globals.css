@@ -38,6 +38,14 @@
   --bg-accent-subtle: #f3e9db;
   --bg-telemetry-dark: #16211b;
 
+  /* Semantic Tint Tokens (WCAG AA >= 4.5:1) */
+  --surface-tint: #f5f7f4;
+  --surface-tint-brand: #eef5ef;
+  --surface-tint-sekam: #faf6f0;
+  --border-tint-brand: #cfe2d4;
+  --border-tint-sekam: #e8dac5;
+  --text-sekam-strong: #6e4d23;
+
   --text-primary: #18221d;
   --text-secondary: #5e6b63;
   --text-disabled: #9aa59d;
@@ -57,6 +65,7 @@
   --status-aman-bg: #e1f1e6;
   --status-aman-solid: #2e7d4f;
   --status-aman-fg: #1f5a37;
+  --status-aman-btn: #1f5a37;
 
   --status-waspada-bg: #fbf0d6;
   --status-waspada-solid: #c98a0b;
@@ -65,6 +74,7 @@
   --status-bahaya-bg: #f8e1de;
   --status-bahaya-solid: #c2352b;
   --status-bahaya-fg: #8a2019;
+  --status-bahaya-btn: #c2352b;
   --bg-destructive-pressed: #8a2019;
 
   /* Radii (GSM Base + Editorial Card Scale) */
@@ -89,8 +99,8 @@
 }
 
 /* ============================================================================
- * DARK MODE PALETTE — "MODE MALAM KANDANG" (biobot.farm 2.0 Dark Forest)
- * Designed for low-glare night & early-dawn broiler house checks (21.00–05.30)
+ * DARK MODE PALETTE: "MODE MALAM KANDANG" (biobot.farm 2.0 Dark Forest)
+ * Designed for low-glare night & early-dawn broiler house checks (21.00-05.30)
  * ============================================================================ */
 [data-theme="dark"] {
   --bg-page: #0e1712;
@@ -104,6 +114,14 @@
   --bg-brand-subtle-pressed: #274736;
   --bg-accent-subtle: #2c2419;
   --bg-telemetry-dark: #0b130e;
+
+  /* Semantic Tint Tokens (Dark Forest WCAG AA >= 4.5:1) */
+  --surface-tint: #1f3027;
+  --surface-tint-brand: #183024;
+  --surface-tint-sekam: #2c2419;
+  --border-tint-brand: #2d4e3d;
+  --border-tint-sekam: #4e3d26;
+  --text-sekam-strong: #f0cfa0;
 
   --text-primary: #eef5ef;
   --text-secondary: #b2c5b8;
@@ -123,6 +141,7 @@
   --status-aman-bg: #153725;
   --status-aman-solid: #34d399;
   --status-aman-fg: #86efac;
+  --status-aman-btn: #166534;
 
   --status-waspada-bg: #3b2a07;
   --status-waspada-solid: #f59e0b;
@@ -131,6 +150,7 @@
   --status-bahaya-bg: #3f1614;
   --status-bahaya-solid: #f87171;
   --status-bahaya-fg: #fca5a5;
+  --status-bahaya-btn: #b91c1c;
 
   --shadow-raised: 0px 2px 8px -1px rgba(0, 0, 0, 0.35);
   --shadow-card: 0px 12px 32px -14px rgba(0, 0, 0, 0.45);
@@ -141,6 +161,10 @@
 }
 
 /* Harmonize utility card & pill surfaces inside [data-theme="dark"] */
+.bg-pure-white,
+[data-theme="dark"] .bg-pure-white {
+  background-color: #ffffff !important;
+}
 [data-theme="dark"] .bg-white {
   background-color: var(--bg-surface) !important;
 }
@@ -151,21 +175,29 @@
 }
 [data-theme="dark"] .bg-\[\#F5F7F4\],
 [data-theme="dark"] .bg-\[\#F7F8F5\],
-[data-theme="dark"] .bg-\[\#F2F5F1\] {
-  background-color: var(--bg-subtle) !important;
+[data-theme="dark"] .bg-\[\#F2F5F1\],
+[data-theme="dark"] .bg-\[\#F1F3EF\] {
+  background-color: var(--surface-tint) !important;
 }
+[data-theme="dark"] .bg-\[\#EAEFE8\],
+[data-theme="dark"] .hover\:bg-\[\#EAEFE8\]:hover {
+  background-color: var(--bg-strong) !important;
+}
+[data-theme="dark"] .bg-\[\#E7F0E9\],
 [data-theme="dark"] .bg-\[\#EEF5EF\],
 [data-theme="dark"] .bg-\[\#EEF5EF\]\/70,
 [data-theme="dark"] .bg-\[\#EEF5EF\]\/75 {
-  background-color: rgba(29, 54, 41, 0.75) !important;
+  background-color: var(--surface-tint-brand) !important;
 }
 [data-theme="dark"] .to-\[\#EEF5EF\]\/75 {
-  --tw-gradient-to: rgba(29, 54, 41, 0.65) !important;
+  --tw-gradient-to: rgba(24, 48, 36, 0.72) !important;
 }
 [data-theme="dark"] .from-white {
   --tw-gradient-from: var(--bg-surface) !important;
 }
-[data-theme="dark"] .bg-\[\#FAF6F0\],
+[data-theme="dark"] .bg-\[\#FAF6F0\] {
+  background-color: var(--surface-tint-sekam) !important;
+}
 [data-theme="dark"] .bg-\[\#FAF0DF\],
 [data-theme="dark"] .bg-\[\#FBF0D6\] {
   background-color: var(--status-waspada-bg) !important;
@@ -180,14 +212,40 @@
   background-color: var(--status-aman-bg) !important;
   color: var(--status-aman-fg) !important;
 }
+[data-theme="dark"] .text-\[\#6E4D23\] {
+  color: var(--text-sekam-strong) !important;
+}
+[data-theme="dark"] .text-\[\#5F1914\],
+[data-theme="dark"] .text-\[\#8A2019\] {
+  color: var(--status-bahaya-fg) !important;
+}
+[data-theme="dark"] .text-\[\#7A5304\] {
+  color: var(--status-waspada-fg) !important;
+}
+[data-theme="dark"] .text-\[\#1F5A37\] {
+  color: var(--status-aman-fg) !important;
+}
+[data-theme="dark"] .border-\[\#E8DAC5\] {
+  border-color: var(--border-tint-sekam) !important;
+}
+[data-theme="dark"] .border-\[\#F2C6C2\] {
+  border-color: rgba(248, 113, 113, 0.38) !important;
+}
+[data-theme="dark"] .border-\[\#D7E6DB\],
+[data-theme="dark"] .border-\[\#CFE2D4\] {
+  border-color: var(--border-tint-brand) !important;
+}
+[data-theme="dark"] .border-\[\#D5DDD3\],
+[data-theme="dark"] .border-\[\#DCE3DA\] {
+  border-color: var(--border-default) !important;
+}
 [data-theme="dark"] .border-\[\#DDE3DB\],
 [data-theme="dark"] .border-\[\#E6EBE4\],
 [data-theme="dark"] .border-\[\#E4EAE2\],
 [data-theme="dark"] .border-\[\#E5EAE3\],
 [data-theme="dark"] .border-\[\#EEF1EC\],
 [data-theme="dark"] .border-\[\#F0F3EE\],
-[data-theme="dark"] .border-\[\#D5E2D7\],
-[data-theme="dark"] .border-\[\#CFE2D4\] {
+[data-theme="dark"] .border-\[\#D5E2D7\] {
   border-color: var(--border-subtle) !important;
 }
 
@@ -205,6 +263,23 @@
   h3,
   .font-display {
     font-family: var(--font-display);
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  summary,
+  label[for],
+  [role="button"],
+  [role="tab"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
   }
 }
 
@@ -237,7 +312,7 @@
 /* ============================================================================
  * PURPOSEFUL ATTENTION-GUIDING MOTION (ui-ux-pro-max compliant)
  * - GPU-accelerated (transform, opacity, stroke-dashoffset only)
- * - 180–500ms ease-out curves
+ * - 180-500ms ease-out curves
  * - Automatically disabled when prefers-reduced-motion: reduce is active
  * ============================================================================ */
 @keyframes fadeSlideUp {
