@@ -49,20 +49,20 @@ function OpeningBrandReveal({
       className="fixed inset-0 z-50 bg-gradient-to-br from-[#0F261A] via-[#163A2A] to-[#1D4A36] text-white flex flex-col items-center justify-center p-6 select-none"
     >
       <div className="w-full max-w-[300px] flex flex-col items-center text-center gap-6 animate-enter">
-        {/* Animated BROVER Jengger / Audio Bars Emblem */}
-        <div className="size-20 rounded-[24px] bg-white/10 border border-white/15 shadow-xl flex flex-col items-center justify-center gap-2 p-4">
-          <div className="flex items-end justify-center gap-1.5 h-8">
-            <span className="w-2 h-5 rounded-full bg-[#6EE7B7] animate-boot-bar-1" />
-            <span className="w-2 h-8 rounded-full bg-white animate-boot-bar-2" />
-            <span className="w-2 h-6 rounded-full bg-[#6EE7B7] animate-boot-bar-3" />
+        {/* Animated BROVER Jengger / Audio Bars Emblem (Figma 5:16) */}
+        <div className="size-20 rounded-[22px] bg-white/10 border border-white/15 shadow-xl flex flex-col items-center justify-center gap-1 p-3.5">
+          <div className="flex items-end justify-center gap-1 h-[37px]">
+            <span className="w-2 h-6 rounded-tl-[4px] rounded-tr-[4px] rounded-br-[4px] rounded-bl-none bg-[#6EE7B7] animate-boot-bar-1" />
+            <span className="w-2 h-[37px] rounded-tl-[4px] rounded-tr-[4px] rounded-br-[4px] rounded-bl-none bg-white animate-boot-bar-2" />
+            <span className="w-2 h-[29px] rounded-tl-[4px] rounded-tr-[4px] rounded-br-[4px] rounded-bl-none bg-[#6EE7B7] animate-boot-bar-3" />
           </div>
-          {/* Warm Sekam Litter Line */}
-          <span className="w-10 h-1 rounded-full bg-[#D4A366]" />
+          {/* Warm Sekam Bowl Base (5:20) */}
+          <span className="w-8 h-[7px] rounded-tl-[2px] rounded-tr-[2px] rounded-b-[30px] bg-[#B8894F]" />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <p className="font-display font-extrabold text-[24px] tracking-[-0.5px] text-white">
-            BROVER
+          <p className="font-display font-extrabold text-[28px] leading-none tracking-[-1.12px] text-white">
+            brover
           </p>
           <p className="text-[13px] text-[#CFE2D4]">
             Menyiapkan kondisi {barnName}…

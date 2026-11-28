@@ -6,33 +6,66 @@ type LogoProps = {
 };
 
 /**
- * BROVER Logo Anatomy (Figma Node 5:48):
- * 3 rounded vertical bars = rooster comb (jengger) + audio level meter (snoring detection).
- * Warm brown base = rice husk bedding floor (lantai sekam).
+ * Canonical BROVER Jengger Mark (Figma Node 5:16):
+ * - 3 vertical bars (Batang 1..3): semicircular top (tl=4, tr=4), sharp bottom-left (bl=0),
+ *   rounded bottom-right (br=4), representing a rooster comb (jengger) + audio level meter.
+ * - Warm Sekam bowl base (5:20): w=32, h=7 at y=40.5 with tl=2, tr=2, bl=30, br=30.
  */
-export function LogoMark({ className = "", size = "md" }: LogoProps) {
-  const dims =
-    size === "sm"
-      ? "w-8 h-9"
-      : size === "lg"
-        ? "w-14 h-16"
-        : "w-10 h-[55px]";
-
+function JenggerSvg({
+  barFill,
+  className = "",
+  ariaLabel,
+}: {
+  barFill: string;
+  className?: string;
+  ariaLabel?: string;
+}) {
   return (
     <svg
-      viewBox="0 0 40 57"
+      viewBox="0 0 32 47.5"
       fill="none"
-      aria-hidden="true"
-      className={`shrink-0 ${dims} ${className}`}
+      role={ariaLabel ? "img" : undefined}
+      aria-label={ariaLabel}
+      aria-hidden={ariaLabel ? undefined : true}
+      className={className}
     >
-      <rect x="0" y="16" width="10" height="30" rx="5" fill="var(--bg-brand)" />
-      <rect x="15" y="0" width="10" height="46" rx="5" fill="var(--bg-brand)" />
-      <rect x="30" y="10" width="10" height="36" rx="5" fill="var(--bg-brand)" />
+      {/* Batang 1 (5:17): x=0, y=12.8, w=8, h=24, tl=4 tr=4 br=4 bl=0 */}
       <path
-        d="M0 52.5C0 51.1193 1.11929 50 2.5 50H37.5C38.8807 50 40 51.1193 40 52.5C40 54.9853 37.9853 57 35.5 57H4.5C2.01472 57 0 54.9853 0 52.5Z"
+        d="M0 16.8A4 4 0 0 1 8 16.8V32.8A4 4 0 0 1 4 36.8H0Z"
+        fill={barFill}
+      />
+      {/* Batang 2 (5:18): x=12, y=0, w=8, h=36.8, tl=4 tr=4 br=4 bl=0 */}
+      <path
+        d="M12 4A4 4 0 0 1 20 4V32.8A4 4 0 0 1 16 36.8H12Z"
+        fill={barFill}
+      />
+      {/* Batang 3 (5:19): x=24, y=8, w=8, h=28.8, tl=4 tr=4 br=4 bl=0 */}
+      <path
+        d="M24 12A4 4 0 0 1 32 12V32.8A4 4 0 0 1 28 36.8H24Z"
+        fill={barFill}
+      />
+      {/* Sekam (5:20): x=0, y=40.5, w=32, h=7, tl=2 tr=2 br=30 bl=30 */}
+      <path
+        d="M0.4375 40.5H31.5625A0.4375 0.4375 0 0 1 32 40.9375A6.5625 6.5625 0 0 1 25.4375 47.5H6.5625A6.5625 6.5625 0 0 1 0 40.9375A0.4375 0.4375 0 0 1 0.4375 40.5Z"
         fill="var(--accent-sekam)"
       />
     </svg>
+  );
+}
+
+export function LogoMark({ className = "", size = "md" }: LogoProps) {
+  const dims =
+    size === "sm"
+      ? "w-6 h-[36px]"
+      : size === "lg"
+        ? "w-12 h-[71px]"
+        : "w-10 h-[59px]";
+
+  return (
+    <JenggerSvg
+      barFill="var(--text-brand)"
+      className={`shrink-0 ${dims} ${className}`}
+    />
   );
 }
 
@@ -45,29 +78,20 @@ export function LogoAppIcon({
 }) {
   const box =
     size === "sm"
-      ? "size-11 rounded-[12px]"
+      ? "size-11 rounded-[10px]"
       : size === "lg"
         ? "size-24 rounded-[22px]"
-        : "size-16 rounded-[16px]";
+        : "size-16 rounded-[15px]";
 
   return (
     <div
-      className={`bg-[var(--bg-brand)] flex items-center justify-center shrink-0 ${box} ${className}`}
+      className={`bg-[#1D4A36] flex items-center justify-center shrink-0 ${box} ${className}`}
     >
-      <svg
-        viewBox="0 0 44 62"
-        fill="none"
-        aria-label="BROVER Icon"
-        className="w-[46%] h-[63%]"
-      >
-        <rect x="0" y="17.6" width="11" height="33" rx="5.5" fill="var(--text-on-brand)" />
-        <rect x="16.5" y="0" width="11" height="50.6" rx="5.5" fill="var(--text-on-brand)" />
-        <rect x="33" y="11" width="11" height="39.6" rx="5.5" fill="var(--text-on-brand)" />
-        <path
-          d="M0 57.5C0 55.9812 1.23122 54.75 2.75 54.75H41.25C42.7688 54.75 44 55.9812 44 57.5C44 59.8472 42.0972 61.75 39.75 61.75H4.25C1.90279 61.75 0 59.8472 0 57.5Z"
-          fill="var(--accent-sekam)"
-        />
-      </svg>
+      <JenggerSvg
+        barFill="#FFFFFF"
+        ariaLabel="BROVER Icon"
+        className="w-[46%] h-[68%]"
+      />
     </div>
   );
 }
@@ -81,40 +105,72 @@ export function LogoHorizontal({
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const barFill = reversed ? "var(--text-on-brand)" : "var(--bg-brand)";
+  const barFill = reversed ? "var(--text-on-brand)" : "var(--text-brand)";
+  const textColor = reversed
+    ? "text-[var(--text-on-brand)]"
+    : "text-[var(--text-brand)]";
+  const gapClass =
+    size === "sm" ? "gap-2.5" : size === "lg" ? "gap-3.5" : "gap-3";
+  const iconSize =
+    size === "sm"
+      ? "w-[22px] h-[33px]"
+      : size === "lg"
+        ? "w-8 h-[47.5px]"
+        : "w-[26px] h-[39px]";
+  const textSize =
+    size === "sm"
+      ? "text-[24px] leading-[30px] tracking-[-0.96px]"
+      : size === "lg"
+        ? "text-[44px] leading-[52px] tracking-[-1.76px]"
+        : "text-[28px] leading-[34px] tracking-[-1.12px]";
+
+  return (
+    <div
+      className={`inline-flex items-center ${gapClass} select-none ${className}`}
+    >
+      <JenggerSvg
+        barFill={barFill}
+        className={`shrink-0 translate-y-[2%] ${iconSize}`}
+      />
+      <span className={`font-display font-extrabold ${textSize} ${textColor}`}>
+        brover
+      </span>
+    </div>
+  );
+}
+
+export function LogoStacked({
+  reversed = false,
+  size = "md",
+  className = "",
+}: {
+  reversed?: boolean;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const barFill = reversed ? "var(--text-on-brand)" : "var(--text-brand)";
   const textColor = reversed
     ? "text-[var(--text-on-brand)]"
     : "text-[var(--text-brand)]";
   const iconSize =
     size === "sm"
-      ? "w-6 h-[34px]"
+      ? "w-8 h-[47.5px]"
       : size === "lg"
-        ? "w-8 h-[46px]"
-        : "w-7 h-[40px]";
+        ? "w-12 h-[71px]"
+        : "w-10 h-[59px]";
   const textSize =
     size === "sm"
       ? "text-[24px] leading-[30px] tracking-[-0.96px]"
       : size === "lg"
-        ? "text-[40px] leading-[48px] tracking-[-1.6px]"
-        : "text-[28px] leading-[34px] tracking-[-1.12px]";
+        ? "text-[36px] leading-[44px] tracking-[-1.44px]"
+        : "text-[32px] leading-[40px] tracking-[-1.28px]";
 
   return (
-    <div className={`inline-flex items-center gap-3 select-none ${className}`}>
-      <svg
-        viewBox="0 0 32 48"
-        fill="none"
-        aria-hidden="true"
-        className={`shrink-0 ${iconSize}`}
-      >
-        <rect x="0" y="12.8" width="8" height="24" rx="4" fill={barFill} />
-        <rect x="12" y="0" width="8" height="36.8" rx="4" fill={barFill} />
-        <rect x="24" y="8" width="8" height="28.8" rx="4" fill={barFill} />
-        <path
-          d="M0 42.5C0 41.3954 0.895431 40.5 2 40.5H30C31.1046 40.5 32 41.3954 32 42.5C32 45.2614 29.7614 47.5 27 47.5H5C2.23858 47.5 0 45.2614 0 42.5Z"
-          fill="var(--accent-sekam)"
-        />
-      </svg>
-      <span className={`font-display font-extrabold ${textSize} ${textColor}`}>
+    <div
+      className={`inline-flex flex-col items-center gap-2.5 select-none ${className}`}
+    >
+      <JenggerSvg barFill={barFill} className={`shrink-0 ${iconSize}`} />
+      <span className={`font-display font-bold ${textSize} ${textColor}`}>
         brover
       </span>
     </div>
